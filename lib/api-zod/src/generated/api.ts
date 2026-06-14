@@ -572,5 +572,3 @@ export const DeleteTimeCapsuleItemParams = zod.object({
 export const DeleteTimeCapsuleItemResponse = zod.object({
   "success": zod.boolean()
 })
-
-

@@ -21,18 +21,17 @@ export default function IntroPage() {
   const [isMuted, setIsMuted] = useState(true);
 
   useEffect(() => {
-    if (phase === "loading") {
-      if (loadingStep < LOADING_LINES.length) {
-        const timer = setTimeout(() => {
-          setLoadingStep((prev) => prev + 1);
-        }, 500);
-        return () => clearTimeout(timer);
-      } else {
-        const timer = setTimeout(() => {
-          setPhase("reveal");
-        }, 1000);
-        return () => clearTimeout(timer);
-      }
+    if (phase !== "loading") return;
+    if (loadingStep < LOADING_LINES.length) {
+      const timer = setTimeout(() => {
+        setLoadingStep((prev) => prev + 1);
+      }, 500);
+      return () => clearTimeout(timer);
+    } else {
+      const timer = setTimeout(() => {
+        setPhase("reveal");
+      }, 1000);
+      return () => clearTimeout(timer);
     }
   }, [loadingStep, phase]);
 

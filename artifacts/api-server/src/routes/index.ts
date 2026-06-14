@@ -12,6 +12,9 @@ import aiKnowledgeRouter from "./aiKnowledge";
 import aiChatRouter from "./aiChat";
 import easterEggsRouter from "./easterEggs";
 import timeCapsuleRouter from "./timeCapsule";
+import videosRouter from "./videos";
+import voiceNotesRouter from "./voiceNotes";
+import storageRouter from "./storage";
 
 const router: IRouter = Router();
 
@@ -28,5 +31,8 @@ router.use(aiKnowledgeRouter);
 router.use(aiChatRouter);
 router.use(easterEggsRouter);
 router.use(timeCapsuleRouter);
+router.use(videosRouter);
+router.use(voiceNotesRouter);
+router.use(storageRouter);
 
 export default router;

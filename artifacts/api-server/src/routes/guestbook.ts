@@ -15,7 +15,7 @@ const UpdateGuestbookEntrySchema = z.object({ isApproved: z.boolean() });
 router.get("/guestbook", async (req, res) => {
   try {
     const showAll = req.query.all === "true";
-    const isAdmin = !!(req.session as Record<string, unknown>)?.isAdmin;
+    const isAdmin = !!(req.session as unknown as Record<string, unknown>)?.isAdmin;
 
     if (showAll && isAdmin) {
       const entries = await db.select().from(guestbookEntriesTable).orderBy(desc(guestbookEntriesTable.createdAt));

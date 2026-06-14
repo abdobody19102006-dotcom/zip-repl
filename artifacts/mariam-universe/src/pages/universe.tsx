@@ -48,7 +48,7 @@ export default function UniverseHub() {
     query: { queryKey: getListCountdownEventsQueryKey() }
   });
 
-  const { data: guestbookEntries } = useListGuestbookEntries({
+  const { data: guestbookEntries } = useListGuestbookEntries(undefined, {
     query: { queryKey: getListGuestbookEntriesQueryKey() }
   });
 
@@ -140,7 +140,7 @@ export default function UniverseHub() {
                           <div>
                             <div className="text-white text-sm font-medium">{item.title}</div>
                             <div className="text-white/30 text-xs mt-0.5">
-                              {statsLoading ? "..." : `${(stats as Record<string, number>)?.[item.stat] ?? 0} ${item.unit}`}
+                              {statsLoading ? "..." : `${(stats as unknown as Record<string, number>)?.[item.stat] ?? 0} ${item.unit}`}
                             </div>
                           </div>
                         </div>

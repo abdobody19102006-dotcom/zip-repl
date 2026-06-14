@@ -16,7 +16,7 @@ const EasterEggInputSchema = z.object({
 
 router.get("/easter-eggs", async (req, res) => {
   try {
-    const isAdmin = !!(req.session as Record<string, unknown>)?.isAdmin;
+    const isAdmin = !!(req.session as unknown as Record<string, unknown>)?.isAdmin;
     const eggs = await db.select().from(easterEggsTable)
       .where(isAdmin ? undefined : eq(easterEggsTable.isActive, true))
       .orderBy(desc(easterEggsTable.createdAt));

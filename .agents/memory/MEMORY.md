@@ -1,0 +1,4 @@
+- [Storage route pattern](storage-route-pattern.md) — inline Zod schemas in storage.ts instead of importing from api-zod; codegen types ≠ Zod validators
+- [Session cast pattern](session-cast-pattern.md) — cast req.session as `unknown as Record<string, unknown>` not directly to avoid TS2352 overlap error
+- [Hook API signatures](hook-api-signatures.md) — useListGuestbookEntries takes (params?, options?); others take (options?) — check generated sig before calling
+- [object-storage-web composite](object-storage-web.md) — lib needs composite:true + declarationMap + emitDeclarationOnly to be usable as tsconfig project reference

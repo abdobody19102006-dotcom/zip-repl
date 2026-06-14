@@ -35,7 +35,7 @@ export default function GuestbookPage() {
   const queryClient = useQueryClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { data: entries, isLoading } = useListGuestbookEntries({
+  const { data: entries, isLoading } = useListGuestbookEntries(undefined, {
     query: { queryKey: getListGuestbookEntriesQueryKey() }
   });
 

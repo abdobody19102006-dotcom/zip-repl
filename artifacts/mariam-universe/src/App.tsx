@@ -13,6 +13,10 @@ import AiAssistantPage from "@/pages/ai-assistant";
 import TimeCapsulePage from "@/pages/time-capsule";
 import EasterEggPage from "@/pages/easter-eggs";
 import EndingPage from "@/pages/ending";
+import GalleryPage from "@/pages/gallery";
+import MemoriesPage from "@/pages/memories";
+import TimelinePage from "@/pages/timeline";
+import AchievementsPage from "@/pages/achievements";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -32,6 +36,10 @@ function Router() {
     <Switch>
       <Route path="/" component={IntroPage} />
       <Route path="/universe" component={UniverseHub} />
+      <Route path="/universe/gallery" component={GalleryPage} />
+      <Route path="/universe/memories" component={MemoriesPage} />
+      <Route path="/universe/timeline" component={TimelinePage} />
+      <Route path="/universe/achievements" component={AchievementsPage} />
       <Route path="/guestbook" component={GuestbookPage} />
       <Route path="/login" component={AdminLogin} />
       <Route path="/dashboard" component={AdminDashboard} />

@@ -23,20 +23,17 @@ type ActiveSection =
 const api = (path: string, opts?: RequestInit) =>
   fetch(`/api${path}`, { credentials: "include", headers: { "Content-Type": "application/json" }, ...opts });
 
-async function requestUploadUrl(file: File): Promise<{ uploadURL: string; objectPath: string }> {
-  const r = await fetch("/api/storage/uploads/request-url", {
-    method: "POST", credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
-  });
-  if (!r.ok) throw new Error("Failed to get upload URL");
-  return r.json();
-}
-
 async function uploadFileToStorage(file: File): Promise<string> {
-  const { uploadURL, objectPath } = await requestUploadUrl(file);
-  await fetch(uploadURL, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
-  return `/api/storage${objectPath}`;
+  const params = new URLSearchParams({ name: file.name, contentType: file.type });
+  const r = await fetch(`/api/storage/upload?${params}`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": file.type },
+    body: file,
+  });
+  if (!r.ok) throw new Error("Upload failed");
+  const data = await r.json() as { url: string };
+  return data.url;
 }
 
 function StatCard({ icon: Icon, label, value, color }: { icon: React.ElementType; label: string; value: number; color: string }) {

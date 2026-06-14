@@ -57,6 +57,51 @@ router.post("/storage/uploads/request-url", async (req: Request, res: Response) 
 });
 
 /**
+ * POST /storage/upload
+ *
+ * Server-side file upload. Client sends the raw file binary as the request body
+ * with the Content-Type header set to the file's MIME type.
+ * Query params: ?name=filename.jpg&contentType=image/jpeg
+ *
+ * This avoids browser CORS issues with direct GCS signed URL uploads.
+ */
+router.post("/storage/upload", async (req: Request, res: Response) => {
+  try {
+    const contentType = (req.query.contentType as string) || (req.headers["content-type"] as string) || "application/octet-stream";
+    const name = (req.query.name as string) || "upload";
+
+    const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+    const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
+
+    const chunks: Buffer[] = [];
+    await new Promise<void>((resolve, reject) => {
+      req.on("data", (chunk: Buffer) => chunks.push(chunk));
+      req.on("end", resolve);
+      req.on("error", reject);
+    });
+    const body = Buffer.concat(chunks);
+
+    const putRes = await fetch(uploadURL, {
+      method: "PUT",
+      headers: { "Content-Type": contentType },
+      body,
+    });
+
+    if (!putRes.ok) {
+      req.log.error({ status: putRes.status }, "GCS upload failed");
+      res.status(502).json({ error: "Upload to storage failed" });
+      return;
+    }
+
+    const serveUrl = `/api/storage${objectPath}`;
+    res.json({ url: serveUrl, objectPath, name });
+  } catch (error) {
+    req.log.error({ err: error }, "Error uploading file");
+    res.status(500).json({ error: "Failed to upload file" });
+  }
+});
+
+/**
  * GET /storage/public-objects/*
  *
  * Serve public assets from PUBLIC_OBJECT_SEARCH_PATHS.

@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "The Mariam Universe"
+version = "1.0.0"
+id = "artifacts/mariam-universe"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21093
+
+[services.development]
+run = "pnpm --filter @workspace/mariam-universe run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/mariam-universe", "run", "build" ]
+publicDir = "artifacts/mariam-universe/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21093"
+BASE_PATH = "/"

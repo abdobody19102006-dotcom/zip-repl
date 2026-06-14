@@ -35,6 +35,22 @@ router.post("/achievements", requireAdmin, async (req, res) => {
   }
 });
 
+router.patch("/achievements/:id", requireAdmin, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!id) { res.status(400).json({ error: "Invalid id" }); return; }
+  try {
+    const [achievement] = await db.update(achievementsTable)
+      .set({ ...(req.body as object) })
+      .where(eq(achievementsTable.id, id))
+      .returning();
+    if (!achievement) { res.status(404).json({ error: "Achievement not found" }); return; }
+    res.json(achievement);
+  } catch (err) {
+    req.log.error({ err }, "Failed to update achievement");
+    res.status(500).json({ error: "Failed to update achievement" });
+  }
+});
+
 router.delete("/achievements/:id", requireAdmin, async (req, res) => {
   const parsed = DeleteAchievementParams.safeParse({ id: Number(req.params.id) });
   if (!parsed.success) {

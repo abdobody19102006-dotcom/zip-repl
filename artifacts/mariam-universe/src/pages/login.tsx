@@ -1,366 +1,352 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import {
-  useAdminLogin,
-  useGetAdminSession,
-  getGetAdminSessionQueryKey
-} from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Sparkles, Loader2, Mail, Lock, Eye, EyeOff, Star } from "lucide-react";
-
-const loginSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
-  password: z.string().min(1, "Password is required"),
-  rememberMe: z.boolean().default(false),
-});
-
-type LoginFormValues = z.infer<typeof loginSchema>;
+import { Sparkles, Loader2, Mail, Lock, Eye, EyeOff, Star, User, ChevronLeft } from "lucide-react";
 
 const StarParticle = ({ index }: { index: number }) => {
-  const size = Math.random() * 2 + 1;
-  const x = Math.random() * 100;
-  const y = Math.random() * 100;
-  const duration = Math.random() * 4 + 3;
-  const delay = Math.random() * 5;
+  const size = (index % 3) * 0.8 + 0.8;
+  const x = (index * 1.618 * 13.3) % 100;
+  const y = (index * 1.618 * 7.7) % 100;
+  const duration = (index % 4) + 3;
+  const delay = (index % 6) * 0.9;
   return (
     <motion.div
       className="absolute rounded-full bg-white"
       style={{ width: size, height: size, left: `${x}%`, top: `${y}%` }}
-      animate={{ opacity: [0.1, 0.6, 0.1], scale: [1, 1.3, 1] }}
+      animate={{ opacity: [0.08, 0.5, 0.08], scale: [1, 1.2, 1] }}
       transition={{ duration, delay, repeat: Infinity, ease: "easeInOut" }}
     />
   );
 };
 
-export default function AdminLogin() {
+type Mode = "login" | "register";
+
+const inputBase =
+  "w-full pl-11 pr-4 h-12 rounded-xl text-sm text-white placeholder-white/30 outline-none transition-all";
+const inputStyle = {
+  background: "rgba(255,255,255,0.05)",
+  border: "1px solid rgba(255,255,255,0.1)",
+};
+const inputFocusStyle = {
+  background: "rgba(255,255,255,0.07)",
+  border: "1px solid rgba(218,165,32,0.4)",
+};
+
+function InputField({
+  type,
+  placeholder,
+  value,
+  onChange,
+  icon: Icon,
+  rightIcon,
+  onRightIconClick,
+}: {
+  type: string;
+  placeholder: string;
+  value: string;
+  onChange: (v: string) => void;
+  icon: React.ElementType;
+  rightIcon?: React.ElementType;
+  onRightIconClick?: () => void;
+}) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <div className="relative">
+      <Icon
+        className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
+        style={{ color: focused ? "#daa520" : "rgba(255,255,255,0.35)" }}
+      />
+      <input
+        type={type}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        className={`${inputBase} ${rightIcon ? "pr-12" : "pr-4"}`}
+        style={focused ? inputFocusStyle : inputStyle}
+      />
+      {rightIcon && onRightIconClick && (
+        <button
+          type="button"
+          onClick={onRightIconClick}
+          className="absolute right-4 top-1/2 -translate-y-1/2 text-white/30 hover:text-white transition-colors"
+        >
+          {(() => { const RIcon = rightIcon; return <RIcon className="w-4 h-4" />; })()}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export default function LoginPage() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const queryClient = useQueryClient();
+  const [mode, setMode] = useState<Mode>("login");
+  const [phase, setPhase] = useState<"idle" | "welcome">("idle");
+  const [loading, setLoading] = useState(false);
+  const [sessionLoading, setSessionLoading] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [loginPhase, setLoginPhase] = useState<"idle" | "welcome">("idle");
+  const [showConfirm, setShowConfirm] = useState(false);
 
-  const loginMutation = useAdminLogin();
+  // Login fields
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
 
-  const { data: session, isLoading: sessionLoading } = useGetAdminSession({
-    query: {
-      queryKey: getGetAdminSessionQueryKey(),
-      retry: false,
-    }
-  });
+  // Register fields
+  const [regName, setRegName] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+  const [regConfirm, setRegConfirm] = useState("");
 
   useEffect(() => {
-    if (!sessionLoading && session?.authenticated) {
-      setLocation("/dashboard");
-    }
-  }, [session, sessionLoading, setLocation]);
-
-  const form = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-      rememberMe: false,
-    },
-  });
-
-  async function onSubmit(values: LoginFormValues) {
-    setIsSubmitting(true);
-    try {
-      await loginMutation.mutateAsync(
-        { data: { password: values.password, email: values.email, rememberMe: values.rememberMe } as { password: string } },
-        {
-          onSuccess: () => {
-            setLoginPhase("welcome");
-            queryClient.invalidateQueries({ queryKey: getGetAdminSessionQueryKey() });
-            setTimeout(() => setLocation("/dashboard"), 1800);
-          },
-          onError: (error: unknown) => {
-            const msg = (error as { response?: { data?: { error?: string } } })?.response?.data?.error
-              ?? "Invalid credentials. Please try again.";
-            
-            if (msg.includes("not the administrator")) {
-              setLocation("/access-denied");
-              return;
-            }
-
-            toast({
-              variant: "destructive",
-              title: "Access denied",
-              description: msg,
-            });
-            form.setValue("password", "");
-          }
+    fetch("/api/auth/me", { credentials: "include" })
+      .then((r) => r.json())
+      .then((s: { authenticated: boolean; role: string | null }) => {
+        if (s.authenticated) {
+          setLocation(s.role === "admin" ? "/dashboard" : "/universe");
         }
-      );
+      })
+      .catch(() => {})
+      .finally(() => setSessionLoading(false));
+  }, []);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password) return;
+    setLoading(true);
+    try {
+      const r = await fetch("/api/auth/login", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, rememberMe }),
+      });
+      const data = await r.json() as { success?: boolean; role?: string; name?: string; error?: string };
+      if (!r.ok || !data.success) {
+        toast({ variant: "destructive", title: "Access denied", description: data.error ?? "Invalid credentials." });
+        setPassword("");
+        return;
+      }
+      setPhase("welcome");
+      setTimeout(() => {
+        setLocation(data.role === "admin" ? "/dashboard" : "/universe");
+      }, 1600);
+    } catch {
+      toast({ variant: "destructive", title: "Error", description: "Could not connect. Please try again." });
     } finally {
-      setIsSubmitting(false);
+      setLoading(false);
     }
-  }
+  };
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!regName || !regEmail || !regPassword) return;
+    if (regPassword !== regConfirm) {
+      toast({ variant: "destructive", title: "Passwords don't match", description: "Please make sure both passwords are the same." });
+      return;
+    }
+    if (regPassword.length < 6) {
+      toast({ variant: "destructive", title: "Password too short", description: "Password must be at least 6 characters." });
+      return;
+    }
+    setLoading(true);
+    try {
+      const r = await fetch("/api/auth/register", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: regName, email: regEmail, password: regPassword, rememberMe }),
+      });
+      const data = await r.json() as { success?: boolean; role?: string; name?: string; error?: string };
+      if (!r.ok || !data.success) {
+        toast({ variant: "destructive", title: "Registration failed", description: data.error ?? "Could not create account." });
+        return;
+      }
+      setPhase("welcome");
+      setTimeout(() => setLocation("/universe"), 1600);
+    } catch {
+      toast({ variant: "destructive", title: "Error", description: "Could not connect. Please try again." });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (sessionLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen bg-[#09090f] flex items-center justify-center">
         <motion.div
           animate={{ rotate: 360 }}
           transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-          className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full"
+          className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full"
         />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Deep space background */}
+    <div className="min-h-screen bg-[#09090f] flex items-center justify-center p-4 relative overflow-hidden" style={{ fontFamily: "Inter, sans-serif" }}>
       <div className="absolute inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_hsl(231_42%_12%)_0%,_hsl(231_42%_5%)_70%)]" />
-        {[...Array(60)].map((_, i) => <StarParticle key={i} index={i} />)}
+        <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at center, #0d0d1a 0%, #09090f 70%)" }} />
+        {Array.from({ length: 55 }).map((_, i) => <StarParticle key={i} index={i} />)}
       </div>
 
-      {/* Ambient glows */}
-      <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-primary/8 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-secondary/8 rounded-full blur-[100px] pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-accent/5 rounded-full blur-[150px] pointer-events-none" />
+      <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full blur-[120px] pointer-events-none" style={{ background: "rgba(184,134,11,0.06)" }} />
+      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full blur-[100px] pointer-events-none" style={{ background: "rgba(201,149,106,0.06)" }} />
 
       <AnimatePresence mode="wait">
-        {loginPhase === "welcome" ? (
-          <motion.div
-            key="welcome"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="relative z-10 text-center"
-          >
-            <motion.div
-              animate={{ rotate: [0, 360] }}
-              transition={{ duration: 2, ease: "linear", repeat: Infinity }}
-              className="w-24 h-24 mx-auto mb-6 rounded-full border-2 border-primary/30 flex items-center justify-center"
-            >
-              <Star className="w-10 h-10 text-primary" />
+        {phase === "welcome" ? (
+          <motion.div key="welcome" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="relative z-10 text-center">
+            <motion.div animate={{ rotate: [0, 360] }} transition={{ duration: 2.5, ease: "linear", repeat: Infinity }}
+              className="w-24 h-24 mx-auto mb-6 rounded-full flex items-center justify-center"
+              style={{ border: "2px solid rgba(218,165,32,0.3)" }}>
+              <Star className="w-10 h-10" style={{ color: "#daa520" }} />
             </motion.div>
-            <h2 className="text-4xl font-serif text-foreground mb-2">Welcome Back</h2>
-            <p className="text-muted-foreground">Entering The Mariam Universe...</p>
+            <h2 className="text-4xl font-light text-white mb-2" style={{ fontFamily: "Cormorant Garamond, serif" }}>Welcome</h2>
+            <p className="text-white/40 text-sm">Entering The Mariam Universe...</p>
           </motion.div>
         ) : (
-          <motion.div
-            key="form"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -30 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            className="w-full max-w-md relative z-10"
-          >
-            {/* Glassmorphism card */}
-            <div
-              className="relative rounded-3xl p-8 md:p-10"
-              style={{
-                background: "rgba(255,255,255,0.04)",
-                backdropFilter: "blur(24px)",
-                WebkitBackdropFilter: "blur(24px)",
-                border: "1px solid rgba(255,255,255,0.08)",
-                boxShadow: "0 32px 64px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06)",
-              }}
-            >
-              {/* Card top glow line */}
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
+          <motion.div key="form" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -24 }}
+            transition={{ duration: 0.5 }} className="w-full max-w-md relative z-10">
+
+            <div className="relative rounded-3xl p-8 md:p-10"
+              style={{ background: "rgba(255,255,255,0.04)", backdropFilter: "blur(24px)", WebkitBackdropFilter: "blur(24px)", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 32px 64px rgba(0,0,0,0.4)" }}>
+
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-px" style={{ background: "linear-gradient(to right, transparent, rgba(218,165,32,0.5), transparent)" }} />
 
               {/* Header */}
-              <div className="text-center mb-8">
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ delay: 0.2, type: "spring" }}
-                  className="w-16 h-16 mx-auto mb-5 rounded-2xl flex items-center justify-center relative"
-                  style={{
-                    background: "linear-gradient(135deg, hsl(43 96% 62% / 0.15), hsl(346 32% 57% / 0.15))",
-                    border: "1px solid hsl(43 96% 62% / 0.2)",
-                  }}
-                >
-                  <Sparkles className="w-7 h-7 text-primary" />
-                  <div className="absolute inset-0 rounded-2xl blur-xl bg-primary/20" />
+              <div className="text-center mb-7">
+                <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.15, type: "spring" }}
+                  className="w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center relative"
+                  style={{ background: "linear-gradient(135deg, rgba(218,165,32,0.15), rgba(201,149,106,0.15))", border: "1px solid rgba(218,165,32,0.2)" }}>
+                  <Sparkles className="w-6 h-6" style={{ color: "#daa520" }} />
                 </motion.div>
-                <h1 className="text-3xl font-serif text-foreground mb-1">Command Center</h1>
-                <p className="text-sm text-muted-foreground">The Mariam Universe — Admin Access</p>
+                <h1 className="text-3xl font-light text-white mb-1" style={{ fontFamily: "Cormorant Garamond, serif" }}>
+                  {mode === "login" ? "Welcome Back" : "Join the Universe"}
+                </h1>
+                <p className="text-sm text-white/35">The Mariam Universe</p>
+              </div>
+
+              {/* Tabs */}
+              <div className="flex rounded-xl p-1 mb-6" style={{ background: "rgba(255,255,255,0.05)" }}>
+                {(["login", "register"] as const).map((m) => (
+                  <button key={m} onClick={() => { setMode(m); setShowPassword(false); setShowConfirm(false); }}
+                    className="flex-1 py-2 rounded-lg text-sm transition-all"
+                    style={mode === m
+                      ? { background: "rgba(218,165,32,0.2)", color: "#daa520", border: "1px solid rgba(218,165,32,0.3)" }
+                      : { color: "rgba(255,255,255,0.4)" }}>
+                    {m === "login" ? "Sign In" : "Register"}
+                  </button>
+                ))}
               </div>
 
               {/* Google Button */}
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                type="button"
-                onClick={() => toast({ title: "Google sign-in", description: "Configure GOOGLE_CLIENT_ID to enable Google sign-in." })}
-                className="w-full flex items-center justify-center gap-3 py-3.5 rounded-xl mb-5 text-sm font-medium transition-all"
-                style={{
-                  background: "rgba(255,255,255,0.06)",
-                  border: "1px solid rgba(255,255,255,0.1)",
-                  color: "hsl(var(--foreground))",
-                }}
-                data-testid="button-google-signin"
-              >
-                <svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z" fill="#4285F4"/>
-                  <path d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.909-2.258c-.806.54-1.837.86-3.047.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z" fill="#34A853"/>
-                  <path d="M3.964 10.707A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.707V4.961H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.039l3.007-2.332z" fill="#FBBC05"/>
-                  <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.961L3.964 7.293C4.672 5.163 6.656 3.58 9 3.58z" fill="#EA4335"/>
+              <motion.button whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }} type="button"
+                onClick={() => toast({ title: "Google sign-in coming soon", description: "Set GOOGLE_CLIENT_ID to enable Google authentication." })}
+                className="w-full flex items-center justify-center gap-3 py-3 rounded-xl mb-4 text-sm transition-all text-white/70 hover:text-white"
+                style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)" }}>
+                <svg width="17" height="17" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z" fill="#4285F4" />
+                  <path d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.909-2.258c-.806.54-1.837.86-3.047.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z" fill="#34A853" />
+                  <path d="M3.964 10.707A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.707V4.961H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.039l3.007-2.332z" fill="#FBBC05" />
+                  <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.961L3.964 7.293C4.672 5.163 6.656 3.58 9 3.58z" fill="#EA4335" />
                 </svg>
                 Continue with Google
               </motion.button>
 
-              {/* Divider */}
               <div className="flex items-center gap-3 mb-5">
-                <div className="flex-1 h-px bg-border" />
-                <span className="text-xs text-muted-foreground uppercase tracking-wider">or</span>
-                <div className="flex-1 h-px bg-border" />
+                <div className="flex-1 h-px" style={{ background: "rgba(255,255,255,0.08)" }} />
+                <span className="text-xs text-white/25 uppercase tracking-wider">or</span>
+                <div className="flex-1 h-px" style={{ background: "rgba(255,255,255,0.08)" }} />
               </div>
 
-              {/* Email/Password Form */}
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs uppercase tracking-wider text-muted-foreground">Email</FormLabel>
-                        <FormControl>
-                          <div className="relative">
-                            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                            <Input
-                              type="email"
-                              placeholder="admin@example.com"
-                              className="pl-11 h-12 text-sm"
-                              style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}
-                              data-testid="input-email"
-                              {...field}
-                            />
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+              {/* LOGIN FORM */}
+              <AnimatePresence mode="wait">
+                {mode === "login" ? (
+                  <motion.form key="login-form" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }}
+                    transition={{ duration: 0.2 }} onSubmit={handleLogin} className="space-y-4">
+                    <div>
+                      <label className="text-white/35 text-xs uppercase tracking-wider mb-1.5 block">Email</label>
+                      <InputField type="email" placeholder="your@email.com" value={email} onChange={setEmail} icon={Mail} />
+                    </div>
+                    <div>
+                      <label className="text-white/35 text-xs uppercase tracking-wider mb-1.5 block">Password</label>
+                      <InputField type={showPassword ? "text" : "password"} placeholder="••••••••" value={password}
+                        onChange={setPassword} icon={Lock} rightIcon={showPassword ? EyeOff : Eye} onRightIconClick={() => setShowPassword(v => !v)} />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)}
+                          className="w-4 h-4 rounded accent-amber-400" />
+                        <span className="text-sm text-white/40">Remember me</span>
+                      </label>
+                      <button type="button" className="text-sm transition-colors hover:text-white"
+                        style={{ color: "rgba(218,165,32,0.7)" }}
+                        onClick={() => toast({ title: "Password reset", description: "Contact the universe administrator to reset your password." })}>
+                        Forgot password?
+                      </button>
+                    </div>
+                    <motion.button whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }} type="submit" disabled={loading || !email || !password}
+                      className="w-full h-12 rounded-xl text-sm font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                      style={{ background: "linear-gradient(135deg, #b8860b, #daa520)", color: "#09090f", boxShadow: "0 0 24px rgba(218,165,32,0.25)" }}>
+                      {loading ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : "Enter the Universe"}
+                    </motion.button>
+                    <p className="text-center text-xs text-white/20 mt-2">
+                      No account?{" "}
+                      <button type="button" onClick={() => setMode("register")} className="text-amber-400/60 hover:text-amber-400 transition-colors">
+                        Create one
+                      </button>
+                    </p>
+                  </motion.form>
+                ) : (
+                  <motion.form key="register-form" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }}
+                    transition={{ duration: 0.2 }} onSubmit={handleRegister} className="space-y-4">
+                    <div>
+                      <label className="text-white/35 text-xs uppercase tracking-wider mb-1.5 block">Your Name</label>
+                      <InputField type="text" placeholder="Mariam's friend" value={regName} onChange={setRegName} icon={User} />
+                    </div>
+                    <div>
+                      <label className="text-white/35 text-xs uppercase tracking-wider mb-1.5 block">Email</label>
+                      <InputField type="email" placeholder="your@email.com" value={regEmail} onChange={setRegEmail} icon={Mail} />
+                    </div>
+                    <div>
+                      <label className="text-white/35 text-xs uppercase tracking-wider mb-1.5 block">Password</label>
+                      <InputField type={showPassword ? "text" : "password"} placeholder="At least 6 characters" value={regPassword}
+                        onChange={setRegPassword} icon={Lock} rightIcon={showPassword ? EyeOff : Eye} onRightIconClick={() => setShowPassword(v => !v)} />
+                    </div>
+                    <div>
+                      <label className="text-white/35 text-xs uppercase tracking-wider mb-1.5 block">Confirm Password</label>
+                      <InputField type={showConfirm ? "text" : "password"} placeholder="Repeat password" value={regConfirm}
+                        onChange={setRegConfirm} icon={Lock} rightIcon={showConfirm ? EyeOff : Eye} onRightIconClick={() => setShowConfirm(v => !v)} />
+                    </div>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)} className="w-4 h-4 rounded accent-amber-400" />
+                      <span className="text-sm text-white/40">Keep me signed in</span>
+                    </label>
+                    <motion.button whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }} type="submit"
+                      disabled={loading || !regName || !regEmail || !regPassword || !regConfirm}
+                      className="w-full h-12 rounded-xl text-sm font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                      style={{ background: "linear-gradient(135deg, #b8860b, #daa520)", color: "#09090f", boxShadow: "0 0 24px rgba(218,165,32,0.25)" }}>
+                      {loading ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : "Create Account"}
+                    </motion.button>
+                    <p className="text-center text-xs text-white/20 mt-2">
+                      Already have an account?{" "}
+                      <button type="button" onClick={() => setMode("login")} className="text-amber-400/60 hover:text-amber-400 transition-colors">
+                        Sign in
+                      </button>
+                    </p>
+                  </motion.form>
+                )}
+              </AnimatePresence>
 
-                  <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs uppercase tracking-wider text-muted-foreground">Password</FormLabel>
-                        <FormControl>
-                          <div className="relative">
-                            <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                            <Input
-                              type={showPassword ? "text" : "password"}
-                              placeholder="••••••••"
-                              className="pl-11 pr-12 h-12 text-sm"
-                              style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}
-                              data-testid="input-password"
-                              {...field}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowPassword(!showPassword)}
-                              className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                              data-testid="button-toggle-password"
-                            >
-                              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                            </button>
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  {/* Remember me + Forgot password */}
-                  <div className="flex items-center justify-between">
-                    <FormField
-                      control={form.control}
-                      name="rememberMe"
-                      render={({ field }) => (
-                        <FormItem className="flex items-center gap-2">
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                              className="border-border data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                              data-testid="checkbox-remember-me"
-                            />
-                          </FormControl>
-                          <FormLabel className="text-sm text-muted-foreground cursor-pointer">Remember me</FormLabel>
-                        </FormItem>
-                      )}
-                    />
-                    <button
-                      type="button"
-                      className="text-sm text-primary/70 hover:text-primary transition-colors"
-                      onClick={() => toast({ title: "Password reset", description: "Contact the universe administrator to reset your password." })}
-                      data-testid="button-forgot-password"
-                    >
-                      Forgot password?
-                    </button>
-                  </div>
-
-                  <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}>
-                    <Button
-                      type="submit"
-                      className="w-full h-12 text-sm font-medium rounded-xl transition-all duration-300"
-                      style={{
-                        background: "linear-gradient(135deg, hsl(43 96% 62%), hsl(43 96% 52%))",
-                        color: "hsl(231 42% 7%)",
-                        boxShadow: "0 0 30px hsl(43 96% 62% / 0.3)",
-                      }}
-                      disabled={isSubmitting}
-                      data-testid="button-submit-login"
-                    >
-                      {isSubmitting ? (
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                      ) : (
-                        "Enter The Universe"
-                      )}
-                    </Button>
-                  </motion.div>
-                </form>
-              </Form>
-
-              {/* Footer note */}
-              <p className="text-center text-xs text-muted-foreground/60 mt-6">
-                Authorized personnel only. All access is logged.
-              </p>
-
-              {/* Card bottom glow line */}
-              <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-24 h-px bg-gradient-to-r from-transparent via-secondary/40 to-transparent" />
+              <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-20 h-px" style={{ background: "linear-gradient(to right, transparent, rgba(201,149,106,0.35), transparent)" }} />
             </div>
 
-            {/* Back to universe link */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.5 }}
-              className="text-center mt-6"
-            >
-              <a
-                href="/universe"
-                className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                data-testid="link-back-to-universe"
-              >
-                Back to The Mariam Universe
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="text-center mt-5">
+              <a href="/universe" className="flex items-center justify-center gap-1.5 text-sm text-white/25 hover:text-white/50 transition-colors mx-auto w-fit">
+                <ChevronLeft size={14} /> Back to The Mariam Universe
               </a>
             </motion.div>
           </motion.div>

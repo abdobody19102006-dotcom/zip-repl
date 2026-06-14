@@ -1,7 +1,9 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import { AdminLoginBody } from "@workspace/api-zod";
 import { logger } from "../lib/logger";
+import { db, usersTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
+import { z } from "zod/v4";
 
 const router = Router();
 
@@ -9,57 +11,145 @@ declare module "express-session" {
   interface SessionData {
     adminAuthenticated?: boolean;
     adminEmail?: string;
+    userId?: number;
+    userEmail?: string;
+    userName?: string;
+    userRole?: "admin" | "visitor";
   }
 }
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "";
 const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH ?? "";
 
-router.post("/auth/login", async (req, res) => {
-  const parsed = AdminLoginBody.safeParse(req.body);
+const RegisterBody = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  email: z.email("Please enter a valid email"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  rememberMe: z.boolean().optional(),
+});
+
+const LoginBody = z.object({
+  email: z.email("Please enter a valid email"),
+  password: z.string().min(1, "Password is required"),
+  rememberMe: z.boolean().optional(),
+});
+
+router.post("/auth/register", async (req, res) => {
+  const parsed = RegisterBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: "Invalid request" });
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid request" });
     return;
   }
 
-  const { password } = parsed.data;
-  const { email } = req.body as { email?: string };
+  const { name, email, password, rememberMe } = parsed.data;
 
-  // Email check (case-insensitive)
-  if (email && email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
-    req.log.warn({ email }, "Admin login failed — wrong email");
-    res.status(401).json({ error: "Access denied. You are not the administrator." });
+  if (ADMIN_EMAIL && email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+    res.status(400).json({ error: "This email address is reserved. Please use a different email." });
     return;
   }
 
-  // Password check
-  let passwordValid = false;
-  if (ADMIN_PASSWORD_HASH) {
-    passwordValid = await bcrypt.compare(password, ADMIN_PASSWORD_HASH);
-  } else {
-    // Fallback: plaintext comparison if hash not set
-    passwordValid = password === (process.env.ADMIN_PASSWORD ?? "Admin2006");
-  }
+  try {
+    const existing = await db.select({ id: usersTable.id }).from(usersTable)
+      .where(eq(usersTable.email, email.toLowerCase())).limit(1);
+    if (existing.length > 0) {
+      res.status(409).json({ error: "An account with this email already exists. Please log in." });
+      return;
+    }
 
-  if (!passwordValid) {
-    req.log.warn("Admin login failed — wrong password");
-    res.status(401).json({ error: "Invalid credentials. Please check your email and password." });
+    const passwordHash = await bcrypt.hash(password, 12);
+    const [user] = await db.insert(usersTable).values({
+      name,
+      email: email.toLowerCase(),
+      passwordHash,
+    }).returning();
+
+    if (rememberMe) {
+      req.session.cookie.maxAge = 30 * 24 * 60 * 60 * 1000;
+    } else {
+      req.session.cookie.maxAge = 24 * 60 * 60 * 1000;
+    }
+
+    req.session.userId = user.id;
+    req.session.userEmail = user.email;
+    req.session.userName = user.name;
+    req.session.userRole = "visitor";
+
+    req.log.info({ userId: user.id }, "Visitor registered");
+    res.status(201).json({ success: true, role: "visitor", name: user.name });
+  } catch (err) {
+    req.log.error({ err }, "Registration failed");
+    res.status(500).json({ error: "Registration failed. Please try again." });
+  }
+});
+
+router.post("/auth/login", async (req, res) => {
+  const parsed = LoginBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid request" });
     return;
   }
 
-  const rememberMe = (req.body as { rememberMe?: boolean }).rememberMe ?? false;
+  const { email, password, rememberMe } = parsed.data;
 
-  // Extend session for "Remember Me"
-  if (rememberMe) {
-    req.session.cookie.maxAge = 30 * 24 * 60 * 60 * 1000; // 30 days
-  } else {
-    req.session.cookie.maxAge = 24 * 60 * 60 * 1000; // 1 day
+  const setSessionDuration = () => {
+    req.session.cookie.maxAge = rememberMe
+      ? 30 * 24 * 60 * 60 * 1000
+      : 24 * 60 * 60 * 1000;
+  };
+
+  // Check admin credentials first
+  if (ADMIN_EMAIL && email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+    let passwordValid = false;
+    if (ADMIN_PASSWORD_HASH) {
+      passwordValid = await bcrypt.compare(password, ADMIN_PASSWORD_HASH);
+    } else {
+      passwordValid = password === (process.env.ADMIN_PASSWORD ?? "Admin2006");
+    }
+
+    if (!passwordValid) {
+      req.log.warn("Admin login failed — wrong password");
+      res.status(401).json({ error: "Invalid credentials. Please check your password." });
+      return;
+    }
+
+    setSessionDuration();
+    req.session.adminAuthenticated = true;
+    req.session.adminEmail = ADMIN_EMAIL;
+    req.session.userRole = "admin";
+    req.session.userName = "Administrator";
+    req.log.info("Admin logged in");
+    res.json({ success: true, role: "admin", name: "Administrator" });
+    return;
   }
 
-  req.session.adminAuthenticated = true;
-  req.session.adminEmail = ADMIN_EMAIL;
-  req.log.info("Admin logged in successfully");
-  res.json({ success: true });
+  // Check visitor accounts
+  try {
+    const [user] = await db.select().from(usersTable)
+      .where(eq(usersTable.email, email.toLowerCase())).limit(1);
+
+    if (!user) {
+      res.status(401).json({ error: "No account found with this email. Please register first." });
+      return;
+    }
+
+    const passwordValid = await bcrypt.compare(password, user.passwordHash);
+    if (!passwordValid) {
+      res.status(401).json({ error: "Invalid password. Please try again." });
+      return;
+    }
+
+    setSessionDuration();
+    req.session.userId = user.id;
+    req.session.userEmail = user.email;
+    req.session.userName = user.name;
+    req.session.userRole = "visitor";
+
+    req.log.info({ userId: user.id }, "Visitor logged in");
+    res.json({ success: true, role: "visitor", name: user.name });
+  } catch (err) {
+    req.log.error({ err }, "Login failed");
+    res.status(500).json({ error: "Login failed. Please try again." });
+  }
 });
 
 router.post("/auth/logout", (req, res) => {
@@ -72,8 +162,15 @@ router.post("/auth/logout", (req, res) => {
 });
 
 router.get("/auth/me", (req, res) => {
-  const authenticated = req.session.adminAuthenticated === true;
-  res.json({ authenticated });
+  if (req.session.adminAuthenticated === true) {
+    res.json({ authenticated: true, role: "admin", name: "Administrator" });
+    return;
+  }
+  if (req.session.userId) {
+    res.json({ authenticated: true, role: "visitor", name: req.session.userName ?? null });
+    return;
+  }
+  res.json({ authenticated: false, role: null, name: null });
 });
 
 export default router;

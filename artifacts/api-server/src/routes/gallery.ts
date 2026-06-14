@@ -46,6 +46,22 @@ router.post("/gallery", requireAdmin, async (req, res) => {
   }
 });
 
+router.patch("/gallery/:id", requireAdmin, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!id) { res.status(400).json({ error: "Invalid id" }); return; }
+  try {
+    const [item] = await db.update(galleryItemsTable)
+      .set({ ...(req.body as object) })
+      .where(eq(galleryItemsTable.id, id))
+      .returning();
+    if (!item) { res.status(404).json({ error: "Gallery item not found" }); return; }
+    res.json(item);
+  } catch (err) {
+    req.log.error({ err }, "Failed to update gallery item");
+    res.status(500).json({ error: "Failed to update gallery item" });
+  }
+});
+
 router.delete("/gallery/:id", requireAdmin, async (req, res) => {
   const parsed = DeleteGalleryItemParams.safeParse({ id: Number(req.params.id) });
   if (!parsed.success) {

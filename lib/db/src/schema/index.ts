@@ -9,3 +9,4 @@ export * from "./achievements";
 export * from "./countdown";
 export * from "./easterEggs";
 export * from "./timeCapsule";
+export * from "./users";

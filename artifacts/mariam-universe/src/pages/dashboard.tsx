@@ -112,6 +112,7 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [activeSection, setActiveSection] = useState<ActiveSection>("overview");
   const [uploading, setUploading] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   // Section data
   const [guests, setGuests] = useState<any[]>([]);
@@ -153,6 +154,7 @@ export default function AdminDashboard() {
   const loadSection = (section: ActiveSection) => {
     setActiveSection(section);
     setShowForm(false);
+    setEditingId(null);
     if (section === "overview") loadStats();
     if (section === "guestbook") api("/guestbook?all=true").then(r => r.json()).then(setGuests);
     if (section === "memories") api("/memories?limit=200").then(r => r.json()).then((d: any) => setMemories(d.items ?? []));
@@ -186,15 +188,28 @@ export default function AdminDashboard() {
   };
 
   // Memories
-  const createMemory = async () => {
-    const r = await api("/memories", { method: "POST", body: JSON.stringify(memForm) });
-    if (r.ok) {
-      const m = await r.json();
-      setMemories(prev => [m, ...prev]);
-      setMemForm({ title: "", description: "", category: "memory", mediaUrl: "", isFavorite: false });
-      setShowForm(false);
-      toast({ description: "Memory added" });
-      loadStats();
+  const startEditMemory = (m: any) => {
+    setEditingId(m.id);
+    setMemForm({ title: m.title, description: m.description, category: m.category, mediaUrl: m.mediaUrl ?? "", isFavorite: m.isFavorite });
+    setShowForm(true);
+  };
+  const saveMemory = async () => {
+    if (editingId) {
+      const r = await api(`/memories/${editingId}`, { method: "PATCH", body: JSON.stringify(memForm) });
+      if (r.ok) {
+        const m = await r.json();
+        setMemories(prev => prev.map(x => x.id === editingId ? m : x));
+        setEditingId(null); setMemForm({ title: "", description: "", category: "memory", mediaUrl: "", isFavorite: false }); setShowForm(false);
+        toast({ description: "Memory updated" });
+      }
+    } else {
+      const r = await api("/memories", { method: "POST", body: JSON.stringify(memForm) });
+      if (r.ok) {
+        const m = await r.json();
+        setMemories(prev => [m, ...prev]);
+        setMemForm({ title: "", description: "", category: "memory", mediaUrl: "", isFavorite: false }); setShowForm(false);
+        toast({ description: "Memory added" }); loadStats();
+      }
     }
   };
   const deleteMemory = async (id: number) => {
@@ -204,15 +219,29 @@ export default function AdminDashboard() {
   };
 
   // Knowledge
-  const createKnowledge = async () => {
+  const startEditKnowledge = (k: any) => {
+    setEditingId(k.id);
+    setKnowledgeForm({ topic: k.topic, content: k.content, category: k.category ?? "", tags: (k.tags ?? []).join(", ") });
+    setShowForm(true);
+  };
+  const saveKnowledge = async () => {
     const tags = knowledgeForm.tags.split(",").map(t => t.trim()).filter(Boolean);
-    const r = await api("/ai-knowledge", { method: "POST", body: JSON.stringify({ ...knowledgeForm, tags }) });
-    if (r.ok) {
-      const k = await r.json();
-      setKnowledge(prev => [k, ...prev]);
-      setKnowledgeForm({ topic: "", content: "", category: "", tags: "" });
-      setShowForm(false);
-      toast({ description: "Knowledge added — AI updated" });
+    if (editingId) {
+      const r = await api(`/ai-knowledge/${editingId}`, { method: "PATCH", body: JSON.stringify({ ...knowledgeForm, tags }) });
+      if (r.ok) {
+        const k = await r.json();
+        setKnowledge(prev => prev.map(x => x.id === editingId ? k : x));
+        setEditingId(null); setKnowledgeForm({ topic: "", content: "", category: "", tags: "" }); setShowForm(false);
+        toast({ description: "Knowledge updated — AI refreshed" });
+      }
+    } else {
+      const r = await api("/ai-knowledge", { method: "POST", body: JSON.stringify({ ...knowledgeForm, tags }) });
+      if (r.ok) {
+        const k = await r.json();
+        setKnowledge(prev => [k, ...prev]);
+        setKnowledgeForm({ topic: "", content: "", category: "", tags: "" }); setShowForm(false);
+        toast({ description: "Knowledge added — AI updated" });
+      }
     }
   };
   const deleteKnowledge = async (id: number) => {
@@ -222,14 +251,28 @@ export default function AdminDashboard() {
   };
 
   // Achievements
-  const createAchievement = async () => {
-    const r = await api("/achievements", { method: "POST", body: JSON.stringify(achForm) });
-    if (r.ok) {
-      const a = await r.json();
-      setAchievements(prev => [a, ...prev]);
-      setAchForm({ title: "", description: "", type: "award", awardedAt: "", iconUrl: "" });
-      setShowForm(false);
-      toast({ description: "Achievement added" }); loadStats();
+  const startEditAchievement = (a: any) => {
+    setEditingId(a.id);
+    setAchForm({ title: a.title, description: a.description, type: a.type, awardedAt: a.awardedAt?.slice(0, 10) ?? "", iconUrl: a.iconUrl ?? "" });
+    setShowForm(true);
+  };
+  const saveAchievement = async () => {
+    if (editingId) {
+      const r = await api(`/achievements/${editingId}`, { method: "PATCH", body: JSON.stringify(achForm) });
+      if (r.ok) {
+        const a = await r.json();
+        setAchievements(prev => prev.map(x => x.id === editingId ? a : x));
+        setEditingId(null); setAchForm({ title: "", description: "", type: "award", awardedAt: "", iconUrl: "" }); setShowForm(false);
+        toast({ description: "Achievement updated" });
+      }
+    } else {
+      const r = await api("/achievements", { method: "POST", body: JSON.stringify(achForm) });
+      if (r.ok) {
+        const a = await r.json();
+        setAchievements(prev => [a, ...prev]);
+        setAchForm({ title: "", description: "", type: "award", awardedAt: "", iconUrl: "" }); setShowForm(false);
+        toast({ description: "Achievement added" }); loadStats();
+      }
     }
   };
   const deleteAchievement = async (id: number) => {
@@ -273,14 +316,28 @@ export default function AdminDashboard() {
   };
 
   // Timeline
-  const createTimeline = async () => {
-    const r = await api("/timeline", { method: "POST", body: JSON.stringify(timelineForm) });
-    if (r.ok) {
-      const t = await r.json();
-      setTimeline(prev => [t, ...prev]);
-      setTimelineForm({ title: "", description: "", eventDate: "", category: "", mediaUrl: "" });
-      setShowForm(false);
-      toast({ description: "Timeline event added" }); loadStats();
+  const startEditTimeline = (t: any) => {
+    setEditingId(t.id);
+    setTimelineForm({ title: t.title, description: t.description, eventDate: t.eventDate?.slice(0, 10) ?? "", category: t.category ?? "", mediaUrl: t.mediaUrl ?? "" });
+    setShowForm(true);
+  };
+  const saveTimeline = async () => {
+    if (editingId) {
+      const r = await api(`/timeline/${editingId}`, { method: "PATCH", body: JSON.stringify(timelineForm) });
+      if (r.ok) {
+        const t = await r.json();
+        setTimeline(prev => prev.map(x => x.id === editingId ? t : x));
+        setEditingId(null); setTimelineForm({ title: "", description: "", eventDate: "", category: "", mediaUrl: "" }); setShowForm(false);
+        toast({ description: "Event updated" });
+      }
+    } else {
+      const r = await api("/timeline", { method: "POST", body: JSON.stringify(timelineForm) });
+      if (r.ok) {
+        const t = await r.json();
+        setTimeline(prev => [t, ...prev]);
+        setTimelineForm({ title: "", description: "", eventDate: "", category: "", mediaUrl: "" }); setShowForm(false);
+        toast({ description: "Timeline event added" }); loadStats();
+      }
     }
   };
   const deleteTimeline = async (id: number) => {
@@ -290,14 +347,28 @@ export default function AdminDashboard() {
   };
 
   // Gallery
-  const createGallery = async () => {
-    const r = await api("/gallery", { method: "POST", body: JSON.stringify(galleryForm) });
-    if (r.ok) {
-      const g = await r.json();
-      setGallery(prev => [g, ...prev]);
-      setGalleryForm({ title: "", description: "", mediaUrl: "", mediaType: "image", thumbnailUrl: "" });
-      setShowForm(false);
-      toast({ description: "Gallery item added" }); loadStats();
+  const startEditGallery = (g: any) => {
+    setEditingId(g.id);
+    setGalleryForm({ title: g.title, description: g.description ?? "", mediaUrl: g.mediaUrl ?? "", mediaType: g.mediaType, thumbnailUrl: g.thumbnailUrl ?? "" });
+    setShowForm(true);
+  };
+  const saveGallery = async () => {
+    if (editingId) {
+      const r = await api(`/gallery/${editingId}`, { method: "PATCH", body: JSON.stringify(galleryForm) });
+      if (r.ok) {
+        const g = await r.json();
+        setGallery(prev => prev.map(x => x.id === editingId ? g : x));
+        setEditingId(null); setGalleryForm({ title: "", description: "", mediaUrl: "", mediaType: "image", thumbnailUrl: "" }); setShowForm(false);
+        toast({ description: "Gallery item updated" });
+      }
+    } else {
+      const r = await api("/gallery", { method: "POST", body: JSON.stringify(galleryForm) });
+      if (r.ok) {
+        const g = await r.json();
+        setGallery(prev => [g, ...prev]);
+        setGalleryForm({ title: "", description: "", mediaUrl: "", mediaType: "image", thumbnailUrl: "" }); setShowForm(false);
+        toast({ description: "Gallery item added" }); loadStats();
+      }
     }
   };
   const deleteGallery = async (id: number) => {
@@ -512,7 +583,7 @@ export default function AdminDashboard() {
           {activeSection === "memories" && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <SectionHeader title="Memories" subtitle="Add and manage Mariam's memories" accent={accent}
-                onAdd={() => setShowForm(v => !v)} addLabel="Add Memory" />
+                onAdd={() => { setEditingId(null); setMemForm({ title: "", description: "", category: "memory", mediaUrl: "", isFavorite: false }); setShowForm(v => !v); }} addLabel={editingId ? "Add New" : "Add Memory"} />
               <AnimatePresence>
                 {showForm && (
                   <FormCard accent={accent}>
@@ -542,14 +613,14 @@ export default function AdminDashboard() {
                         <label htmlFor="fav" className="text-white/60 text-sm">Mark as favorite</label>
                       </div>
                     </FormRow>
-                    <FormActions onSave={createMemory} onCancel={() => setShowForm(false)} accent={accent} />
+                    <FormActions onSave={saveMemory} onCancel={() => { setShowForm(false); setEditingId(null); }} accent={accent} saveLabel={editingId ? "Update Memory" : "Save Memory"} />
                   </FormCard>
                 )}
               </AnimatePresence>
               <div className="space-y-3">
                 {memories.length === 0 && <Empty text="No memories yet" />}
                 {memories.map(m => (
-                  <ItemRow key={m.id} onDelete={() => deleteMemory(m.id)}>
+                  <ItemRow key={m.id} onDelete={() => deleteMemory(m.id)} onEdit={() => startEditMemory(m)}>
                     <div className="flex items-center gap-2 mb-0.5">
                       <span className="text-white text-sm font-medium">{m.title}</span>
                       <Tag color="#daa520">{m.category}</Tag>
@@ -567,7 +638,7 @@ export default function AdminDashboard() {
           {activeSection === "timeline" && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <SectionHeader title="Timeline" subtitle="Mariam's life events in chronological order" accent={accent}
-                onAdd={() => setShowForm(v => !v)} addLabel="Add Event" />
+                onAdd={() => { setEditingId(null); setTimelineForm({ title: "", description: "", eventDate: "", category: "", mediaUrl: "" }); setShowForm(v => !v); }} addLabel={editingId ? "Add New" : "Add Event"} />
               <AnimatePresence>
                 {showForm && (
                   <FormCard accent={accent}>
@@ -596,14 +667,14 @@ export default function AdminDashboard() {
                         </div>
                       </FormField>
                     </FormRow>
-                    <FormActions onSave={createTimeline} onCancel={() => setShowForm(false)} accent={accent} />
+                    <FormActions onSave={saveTimeline} onCancel={() => { setShowForm(false); setEditingId(null); }} accent={accent} saveLabel={editingId ? "Update Event" : "Save Event"} />
                   </FormCard>
                 )}
               </AnimatePresence>
               <div className="space-y-3">
                 {timeline.length === 0 && <Empty text="No timeline events yet" />}
                 {timeline.map(t => (
-                  <ItemRow key={t.id} onDelete={() => deleteTimeline(t.id)}>
+                  <ItemRow key={t.id} onDelete={() => deleteTimeline(t.id)} onEdit={() => startEditTimeline(t)}>
                     <div className="flex items-center gap-2 mb-0.5">
                       <span className="text-white text-sm font-medium">{t.title}</span>
                       {t.category && <Tag color="#4caf50">{t.category}</Tag>}
@@ -621,7 +692,7 @@ export default function AdminDashboard() {
           {activeSection === "gallery" && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <SectionHeader title="Gallery" subtitle="Photos and videos in Mariam's gallery" accent={accent}
-                onAdd={() => setShowForm(v => !v)} addLabel="Add Item" />
+                onAdd={() => { setEditingId(null); setGalleryForm({ title: "", description: "", mediaUrl: "", mediaType: "image", thumbnailUrl: "" }); setShowForm(v => !v); }} addLabel={editingId ? "Add New" : "Add Item"} />
               <AnimatePresence>
                 {showForm && (
                   <FormCard accent={accent}>
@@ -649,7 +720,7 @@ export default function AdminDashboard() {
                     <FormField label="Thumbnail URL (optional, for videos)">
                       <input value={galleryForm.thumbnailUrl} onChange={e => setGalleryForm(f => ({ ...f, thumbnailUrl: e.target.value }))} placeholder="https://..." className={inputCls} style={inputStyle} />
                     </FormField>
-                    <FormActions onSave={createGallery} onCancel={() => setShowForm(false)} accent={accent} />
+                    <FormActions onSave={saveGallery} onCancel={() => { setShowForm(false); setEditingId(null); }} accent={accent} saveLabel={editingId ? "Update Item" : "Save Item"} />
                   </FormCard>
                 )}
               </AnimatePresence>
@@ -670,11 +741,18 @@ export default function AdminDashboard() {
                       <div className="text-white text-xs font-medium line-clamp-1">{g.title}</div>
                       {g.description && <div className="text-white/40 text-xs line-clamp-1 mt-0.5">{g.description}</div>}
                     </div>
-                    <button onClick={() => deleteGallery(g.id)}
-                      className="absolute top-2 right-2 w-7 h-7 rounded-lg flex items-center justify-center text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity"
-                      style={{ background: "rgba(0,0,0,0.7)" }}>
-                      <Trash2 size={13} />
-                    </button>
+                    <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button onClick={() => startEditGallery(g)}
+                        className="w-7 h-7 rounded-lg flex items-center justify-center text-amber-400"
+                        style={{ background: "rgba(0,0,0,0.7)" }}>
+                        <Edit size={13} />
+                      </button>
+                      <button onClick={() => deleteGallery(g.id)}
+                        className="w-7 h-7 rounded-lg flex items-center justify-center text-rose-400"
+                        style={{ background: "rgba(0,0,0,0.7)" }}>
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -812,7 +890,7 @@ export default function AdminDashboard() {
           {activeSection === "knowledge" && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <SectionHeader title="AI Knowledge Base" subtitle="Feed the AI assistant with Mariam's stories" accent={accent}
-                onAdd={() => setShowForm(v => !v)} addLabel="Add Knowledge" />
+                onAdd={() => { setEditingId(null); setKnowledgeForm({ topic: "", content: "", category: "", tags: "" }); setShowForm(v => !v); }} addLabel={editingId ? "Add New" : "Add Knowledge"} />
               <AnimatePresence>
                 {showForm && (
                   <FormCard accent={accent}>
@@ -832,14 +910,14 @@ export default function AdminDashboard() {
                     <FormField label="Tags (comma-separated)">
                       <input value={knowledgeForm.tags} onChange={e => setKnowledgeForm(f => ({ ...f, tags: e.target.value }))} placeholder="funny, kind, brave" className={inputCls} style={inputStyle} />
                     </FormField>
-                    <FormActions onSave={createKnowledge} onCancel={() => setShowForm(false)} accent={accent} saveLabel="Save to AI" />
+                    <FormActions onSave={saveKnowledge} onCancel={() => { setShowForm(false); setEditingId(null); }} accent={accent} saveLabel={editingId ? "Update in AI" : "Save to AI"} />
                   </FormCard>
                 )}
               </AnimatePresence>
               <div className="space-y-3">
                 {knowledge.length === 0 && <Empty text="No knowledge entries yet. Add some so the AI can answer questions about Mariam." />}
                 {knowledge.map(k => (
-                  <ItemRow key={k.id} onDelete={() => deleteKnowledge(k.id)}>
+                  <ItemRow key={k.id} onDelete={() => deleteKnowledge(k.id)} onEdit={() => startEditKnowledge(k)}>
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-white text-sm font-medium">{k.topic}</span>
                       {k.category && <Tag color="#9370db">{k.category}</Tag>}
@@ -860,7 +938,7 @@ export default function AdminDashboard() {
           {activeSection === "achievements" && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <SectionHeader title="Achievements" subtitle="Awards, milestones, and recognitions" accent={accent}
-                onAdd={() => setShowForm(v => !v)} addLabel="Add Achievement" />
+                onAdd={() => { setEditingId(null); setAchForm({ title: "", description: "", type: "award", awardedAt: "", iconUrl: "" }); setShowForm(v => !v); }} addLabel={editingId ? "Add New" : "Add Achievement"} />
               <AnimatePresence>
                 {showForm && (
                   <FormCard accent={accent}>
@@ -889,14 +967,14 @@ export default function AdminDashboard() {
                         </div>
                       </FormField>
                     </FormRow>
-                    <FormActions onSave={createAchievement} onCancel={() => setShowForm(false)} accent={accent} />
+                    <FormActions onSave={saveAchievement} onCancel={() => { setShowForm(false); setEditingId(null); }} accent={accent} saveLabel={editingId ? "Update Achievement" : "Save Achievement"} />
                   </FormCard>
                 )}
               </AnimatePresence>
               <div className="space-y-3">
                 {achievements.length === 0 && <Empty text="No achievements yet" />}
                 {achievements.map(a => (
-                  <ItemRow key={a.id} onDelete={() => deleteAchievement(a.id)}>
+                  <ItemRow key={a.id} onDelete={() => deleteAchievement(a.id)} onEdit={() => startEditAchievement(a)}>
                     <div className="flex items-center gap-3">
                       {a.iconUrl
                         ? <img src={a.iconUrl} alt="" className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
@@ -1133,14 +1211,21 @@ function FormActions({ onSave, onCancel, accent, saveLabel = "Save" }: {
   );
 }
 
-function ItemRow({ children, onDelete }: { children: React.ReactNode; onDelete: () => void }) {
+function ItemRow({ children, onDelete, onEdit }: { children: React.ReactNode; onDelete: () => void; onEdit?: () => void }) {
   return (
     <div className="rounded-xl p-4 flex items-start justify-between gap-4"
       style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}>
       <div className="flex-1 min-w-0">{children}</div>
-      <button onClick={onDelete} className="text-rose-400/40 hover:text-rose-400 transition-colors flex-shrink-0 mt-1">
-        <Trash2 size={14} />
-      </button>
+      <div className="flex items-center gap-1.5 flex-shrink-0 mt-1">
+        {onEdit && (
+          <button onClick={onEdit} className="text-amber-400/40 hover:text-amber-400 transition-colors" title="Edit">
+            <Edit size={14} />
+          </button>
+        )}
+        <button onClick={onDelete} className="text-rose-400/40 hover:text-rose-400 transition-colors" title="Delete">
+          <Trash2 size={14} />
+        </button>
+      </div>
     </div>
   );
 }

@@ -1,0 +1,120 @@
+Set the admin account immediately with the following credentials:
+
+Email: abdobody19102006@gmail.com
+Password: Admin2006
+
+Then build out the full admin dashboard content management system. Allow the administrator to fully manage the website content directly through the UI, including:
+
+- Memories
+- Gallery Items
+- Timeline Events
+- Achievements
+- Uploaded Images
+- Uploaded Files
+
+Authentication & Login Flow (Very Important):
+
+- After the intro/landing page, users should be directed to a Login/Register page before accessing protected features.
+- Add a professional Login page immediately after the intro.
+- Include:
+  - Login with Email and Password
+  - Continue with Google
+  - Register/Create Account
+  - Forgot Password
+  - Remember Me
+- Clearly distinguish between Admin and Regular Visitors.
+- Admin users should automatically gain access to the Admin Dashboard.
+- Regular visitors should only access user features and public content.
+- Ensure authentication persists after refresh and new sessions.
+
+Admin Credentials:
+
+- Email: abdobody19102006@gmail.com
+- Password: Admin2006
+- Make this the primary administrator account with full permissions.
+
+AI Assistant Fix (High Priority):
+
+- The AI Assistant is currently not working.
+- Identify and fix the root cause.
+- Ensure the AI Assistant loads correctly and responds without errors.
+- Handle missing API keys gracefully.
+- Add proper error handling and fallback responses.
+- Prevent blank screens, crashes, or failed requests.
+- Verify the assistant works from both desktop and mobile views.
+- Test the full AI Assistant workflow before completion.
+
+Upload System Requirements:
+
+- Every content section must have clear and visible:
+  
+  - Add Button
+  - Upload Button
+  - Edit Button
+  - Delete Button
+  - Save Button
+
+- Upload buttons should be easy to locate from the admin dashboard.
+
+- Support image uploads (JPG, PNG, WEBP, etc.).
+
+- Support file uploads (PDF, DOCX, PPTX, ZIP, etc.).
+
+- Show upload progress indicators.
+
+- Show success and error messages.
+
+- Preview uploaded images before saving.
+
+- Allow replacing and deleting uploaded files.
+
+- Ensure all uploaded content appears instantly after upload.
+
+Persistent Storage (Critical):
+
+- All uploaded files, images, memories, achievements, timeline events, and gallery items must be saved permanently.
+
+- Data must remain available after:
+  
+  - Page refresh
+  - Logout/Login
+  - Server restart
+  - Deployment to another hosting platform
+
+- Do not use temporary memory-based storage.
+
+Dashboard Requirements:
+
+- Allow creating, editing, deleting, viewing, and uploading content from the dashboard.
+- Automatically update website content when changes are made.
+- Keep the dashboard clean, professional, and easy to use.
+- Follow the current project structure and design language.
+
+General Rules:
+
+- Do not break any currently working functionality.
+- Do not redesign the entire website unnecessarily.
+- Make only the required changes.
+- Keep the project deployment-ready.
+- Ensure there are no routing, upload, authentication, or AI Assistant errors.
+
+Final Verification:
+
+- Test admin login.
+- Test Google login.
+- Test user registration.
+- Test AI Assistant.
+- Test uploads.
+- Test content management.
+- Test persistence.
+- Test mobile responsiveness.
+- Fix any related issues discovered during testing.
+
+Finally, provide:
+
+- Summary of all modifications.
+- Files changed.
+- How authentication works.
+- How uploads are stored.
+- How persistence is implemented.
+- How the AI Assistant issue was resolved.

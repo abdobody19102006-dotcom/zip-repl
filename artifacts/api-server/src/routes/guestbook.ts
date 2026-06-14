@@ -5,6 +5,7 @@ import {
   DeleteGuestbookEntryParams,
 } from "@workspace/api-zod";
 import { eq, desc } from "drizzle-orm";
+import { requireAdmin } from "../middlewares/requireAdmin";
 
 const router = Router();
 
@@ -20,6 +21,7 @@ router.get("/guestbook", async (req, res) => {
   }
 });
 
+// Public — visitors can submit
 router.post("/guestbook", async (req, res) => {
   const parsed = CreateGuestbookEntryBody.safeParse(req.body);
   if (!parsed.success) {
@@ -39,7 +41,8 @@ router.post("/guestbook", async (req, res) => {
   }
 });
 
-router.delete("/guestbook/:id", async (req, res) => {
+// Admin only — delete entries
+router.delete("/guestbook/:id", requireAdmin, async (req, res) => {
   const parsed = DeleteGuestbookEntryParams.safeParse({ id: Number(req.params.id) });
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid id" });

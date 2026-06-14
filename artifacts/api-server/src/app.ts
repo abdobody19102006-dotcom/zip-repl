@@ -2,8 +2,11 @@ import express, { type Express } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
 import session from "express-session";
+import connectPgSimple from "connect-pg-simple";
 import router from "./routes";
 import { logger } from "./lib/logger";
+
+const PgSession = connectPgSimple(session);
 
 const app: Express = express();
 
@@ -36,15 +39,26 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 const SESSION_SECRET = process.env.SESSION_SECRET ?? "mariam-universe-secret-2024";
+const DATABASE_URL = process.env.DATABASE_URL;
+
+const sessionStore = DATABASE_URL
+  ? new PgSession({
+      conString: DATABASE_URL,
+      tableName: "sessions",
+      createTableIfMissing: true,
+    })
+  : undefined;
 
 app.use(session({
+  store: sessionStore,
   secret: SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
   cookie: {
     secure: process.env.NODE_ENV === "production",
     httpOnly: true,
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    sameSite: "lax",
+    maxAge: 24 * 60 * 60 * 1000, // 1 day default
   },
 }));
 

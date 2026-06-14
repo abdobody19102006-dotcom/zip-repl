@@ -5,6 +5,7 @@ import {
   DeleteAchievementParams,
 } from "@workspace/api-zod";
 import { eq, desc } from "drizzle-orm";
+import { requireAdmin } from "../middlewares/requireAdmin";
 
 const router = Router();
 
@@ -18,7 +19,7 @@ router.get("/achievements", async (req, res) => {
   }
 });
 
-router.post("/achievements", async (req, res) => {
+router.post("/achievements", requireAdmin, async (req, res) => {
   const parsed = CreateAchievementBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid request" });
@@ -34,7 +35,7 @@ router.post("/achievements", async (req, res) => {
   }
 });
 
-router.delete("/achievements/:id", async (req, res) => {
+router.delete("/achievements/:id", requireAdmin, async (req, res) => {
   const parsed = DeleteAchievementParams.safeParse({ id: Number(req.params.id) });
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid id" });

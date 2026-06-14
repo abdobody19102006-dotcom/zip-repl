@@ -6,6 +6,7 @@ import {
   DeleteGalleryItemParams,
 } from "@workspace/api-zod";
 import { eq, desc } from "drizzle-orm";
+import { requireAdmin } from "../middlewares/requireAdmin";
 
 const router = Router();
 
@@ -29,7 +30,7 @@ router.get("/gallery", async (req, res) => {
   }
 });
 
-router.post("/gallery", async (req, res) => {
+router.post("/gallery", requireAdmin, async (req, res) => {
   const parsed = CreateGalleryItemBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid request" });
@@ -45,7 +46,7 @@ router.post("/gallery", async (req, res) => {
   }
 });
 
-router.delete("/gallery/:id", async (req, res) => {
+router.delete("/gallery/:id", requireAdmin, async (req, res) => {
   const parsed = DeleteGalleryItemParams.safeParse({ id: Number(req.params.id) });
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid id" });

@@ -7,6 +7,7 @@ import {
   DeleteTimelineEventParams,
 } from "@workspace/api-zod";
 import { eq, asc } from "drizzle-orm";
+import { requireAdmin } from "../middlewares/requireAdmin";
 
 const router = Router();
 
@@ -20,7 +21,7 @@ router.get("/timeline", async (req, res) => {
   }
 });
 
-router.post("/timeline", async (req, res) => {
+router.post("/timeline", requireAdmin, async (req, res) => {
   const parsed = CreateTimelineEventBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid request" });
@@ -36,7 +37,7 @@ router.post("/timeline", async (req, res) => {
   }
 });
 
-router.patch("/timeline/:id", async (req, res) => {
+router.patch("/timeline/:id", requireAdmin, async (req, res) => {
   const paramParsed = UpdateTimelineEventParams.safeParse({ id: Number(req.params.id) });
   const bodyParsed = UpdateTimelineEventBody.safeParse(req.body);
   if (!paramParsed.success || !bodyParsed.success) {
@@ -60,7 +61,7 @@ router.patch("/timeline/:id", async (req, res) => {
   }
 });
 
-router.delete("/timeline/:id", async (req, res) => {
+router.delete("/timeline/:id", requireAdmin, async (req, res) => {
   const parsed = DeleteTimelineEventParams.safeParse({ id: Number(req.params.id) });
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid id" });

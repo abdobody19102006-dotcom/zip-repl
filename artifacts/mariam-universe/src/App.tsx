@@ -8,8 +8,20 @@ import UniverseHub from "@/pages/universe";
 import GuestbookPage from "@/pages/guestbook";
 import AdminLogin from "@/pages/login";
 import AdminDashboard from "@/pages/dashboard";
+import AccessDenied from "@/pages/access-denied";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 2,
+      retry: (failureCount, error: unknown) => {
+        const status = (error as { response?: { status?: number } })?.response?.status;
+        if (status === 401 || status === 403 || status === 404) return false;
+        return failureCount < 2;
+      },
+    },
+  },
+});
 
 function Router() {
   return (
@@ -19,6 +31,7 @@ function Router() {
       <Route path="/guestbook" component={GuestbookPage} />
       <Route path="/login" component={AdminLogin} />
       <Route path="/dashboard" component={AdminDashboard} />
+      <Route path="/access-denied" component={AccessDenied} />
       <Route component={NotFound} />
     </Switch>
   );

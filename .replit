@@ -33,3 +33,9 @@ externalPort = 3000
 
 [nix]
 channel = "stable-25_05"
+
+[userenv]
+
+[userenv.shared]
+ADMIN_EMAIL = "abdobody19102006@gmail.com"
+ADMIN_PASSWORD_HASH = "$2b$12$8cc36S.onQOm10q07unVCODsEAYaqJwhxz3JMhZByAX5/G3/vvXgy"

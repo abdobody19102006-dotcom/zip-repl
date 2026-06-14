@@ -5,6 +5,7 @@ import {
   DeleteCountdownEventParams,
 } from "@workspace/api-zod";
 import { eq, asc } from "drizzle-orm";
+import { requireAdmin } from "../middlewares/requireAdmin";
 
 const router = Router();
 
@@ -20,7 +21,7 @@ router.get("/countdown", async (req, res) => {
   }
 });
 
-router.post("/countdown", async (req, res) => {
+router.post("/countdown", requireAdmin, async (req, res) => {
   const parsed = CreateCountdownEventBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid request" });
@@ -39,7 +40,7 @@ router.post("/countdown", async (req, res) => {
   }
 });
 
-router.delete("/countdown/:id", async (req, res) => {
+router.delete("/countdown/:id", requireAdmin, async (req, res) => {
   const parsed = DeleteCountdownEventParams.safeParse({ id: Number(req.params.id) });
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid id" });

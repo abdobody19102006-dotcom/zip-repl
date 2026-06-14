@@ -1,0 +1,295 @@
+CRITICAL PROJECT REVIEW AND COMPLETION
+
+Review the entire codebase of "The Mariam Universe".
+
+Perform a complete audit of the project and identify all missing, incomplete, broken, placeholder, or non-functional features.
+
+The project is NOT finished.
+
+Several critical systems are either missing or not working.
+
+Fix everything and ensure all systems are fully functional.
+
+--------------------------------------------------
+PRIORITY 1: LOGIN & AUTHENTICATION
+--------------------------------------------------
+
+The project currently lacks a complete authentication experience.
+
+Create a professional login system.
+
+Requirements:
+
+- Dedicated Login Page
+- Premium UI
+- Glassmorphism Design
+- Mobile Responsive
+- Smooth Animations
+- Loading States
+- Error Messages
+- Session Persistence
+
+Authentication options:
+
+- Continue with Google
+- Continue with Email
+
+Admin account:
+
+Email:
+abdobody19102006@gmail.com
+
+Password:
+Admin2006
+
+IMPORTANT:
+
+Store credentials securely.
+
+Do NOT expose credentials in frontend code.
+
+Only the administrator can access the dashboard.
+
+Visitors must never access admin tools.
+
+Create:
+
+- Login Page
+- Logout System
+- Session Management
+- Route Protection
+- Access Control
+
+--------------------------------------------------
+PRIORITY 2: ADMIN DASHBOARD
+--------------------------------------------------
+
+The dashboard must be fully functional.
+
+Create a professional admin dashboard.
+
+Dashboard Sections:
+
+- Overview
+- Memories
+- Timeline
+- Gallery
+- Videos
+- Voice Notes
+- AI Knowledge
+- Guest Book
+- Statistics
+- Achievements
+- Awards
+- Countdowns
+- Easter Eggs
+- Time Capsule
+- Settings
+
+All sections must be connected to the database.
+
+No placeholders.
+
+--------------------------------------------------
+PRIORITY 3: CLOUD STORAGE
+--------------------------------------------------
+
+The project currently needs complete upload functionality.
+
+Implement cloud storage.
+
+DO NOT USE FIREBASE.
+
+Use:
+
+- PostgreSQL Database
+- Cloud Storage Solution
+
+All uploaded content must persist.
+
+Support:
+
+- Images
+- Videos
+- Audio Files
+- Documents
+
+Uploaded files must remain available after:
+
+- Refresh
+- Logout
+- Server Restart
+
+--------------------------------------------------
+PRIORITY 4: UPLOAD SYSTEMS EVERYWHERE
+--------------------------------------------------
+
+Every content section must allow uploads.
+
+Timeline:
+
+Allow:
+
+- Upload Image
+- Upload Video
+- Upload Audio
+
+Memory Vault:
+
+Allow:
+
+- Upload Image
+- Upload Video
+- Upload Audio
+- Attach Files
+
+Gallery:
+
+Allow:
+
+- Multi Image Upload
+- Categories
+- Captions
+
+Video Center:
+
+Allow:
+
+- Video Upload
+- Featured Video Selection
+
+Voice Library:
+
+Allow:
+
+- Audio Upload
+- Categorization
+
+Awards:
+
+Allow:
+
+- Trophy Image Upload
+
+Achievements:
+
+Allow:
+
+- Badge Upload
+
+Character Profile:
+
+Allow:
+
+- Avatar Upload
+- Banner Upload
+
+Time Capsule:
+
+Allow:
+
+- Images
+- Videos
+- Audio
+- Documents
+
+Every upload feature must actually work.
+
+--------------------------------------------------
+PRIORITY 5: AI ASSISTANT
+--------------------------------------------------
+
+The AI Assistant is currently not functioning.
+
+Fix and rebuild it.
+
+Requirements:
+
+The AI must answer from project knowledge only.
+
+Sources:
+
+- Memories
+- Timeline
+- Awards
+- Achievements
+- Statistics
+- Guest Messages
+- Facts
+- Stories
+- Uploaded Documents
+
+Admin must be able to add knowledge.
+
+Create:
+
+AI Knowledge Management Panel
+
+Features:
+
+- Add Knowledge
+- Edit Knowledge
+- Delete Knowledge
+- Categorize Knowledge
+
+AI Interface:
+
+- Typing Animation
+- Chat History
+- Suggested Questions
+- Fast Responses
+
+The AI must provide meaningful responses using stored information.
+
+--------------------------------------------------
+PRIORITY 6: CONTENT MANAGEMENT
+--------------------------------------------------
+
+Everything must be editable.
+
+No hardcoded content.
+
+Admin must be able to:
+
+- Create
+- Edit
+- Delete
+- Upload
+
+for every section.
+
+--------------------------------------------------
+PRIORITY 7: PROJECT QUALITY
+--------------------------------------------------
+
+Review entire project.
+
+Fix:
+
+- Broken Links
+- UI Issues
+- Database Issues
+- Storage Issues
+- Mobile Issues
+- Animation Bugs
+- Empty Sections
+- Placeholder Components
+
+--------------------------------------------------
+FINAL REQUIREMENT
+--------------------------------------------------
+
+When finished:
+
+Provide a detailed report showing:
+
+1. What was missing
+2. What was fixed
+3. What was added
+4. What database is used
+5. What cloud storage is used
+6. How uploads are stored
+7. How AI knowledge is stored
+8. How authentication works
+
+The final result must be fully functional, production-ready, and allow me to manage all content through the dashboard without modifying code.

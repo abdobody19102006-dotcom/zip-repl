@@ -120,9 +120,13 @@ ${knowledgeContext}
 
     res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
     res.end();
-  } catch (err) {
+  } catch (err: unknown) {
     req.log.error({ err }, "AI chat failed");
-    res.write(`data: ${JSON.stringify({ error: "AI assistant is temporarily unavailable. Please try again." })}\n\n`);
+    const isQuota = typeof err === "object" && err !== null && "status" in err && (err as { status: number }).status === 429;
+    const message = isQuota
+      ? "The AI assistant is currently unavailable — the OpenAI account has reached its usage limit. Please add billing credits at platform.openai.com/billing to enable it."
+      : "AI assistant is temporarily unavailable. Please try again.";
+    res.write(`data: ${JSON.stringify({ error: message })}\n\n`);
     res.end();
   }
 });

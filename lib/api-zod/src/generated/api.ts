@@ -268,6 +268,10 @@ export const DeleteGalleryItemResponse = zod.object({
 /**
  * @summary List guest book entries
  */
+export const ListGuestbookEntriesQueryParams = zod.object({
+  "all": zod.coerce.string().optional()
+})
+
 export const ListGuestbookEntriesResponseItem = zod.object({
   "id": zod.number(),
   "authorName": zod.string(),
@@ -286,6 +290,27 @@ export const CreateGuestbookEntryBody = zod.object({
   "authorName": zod.string(),
   "message": zod.string(),
   "relationship": zod.string().optional()
+})
+
+
+/**
+ * @summary Approve or update a guest book entry (admin)
+ */
+export const UpdateGuestbookEntryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateGuestbookEntryBody = zod.object({
+  "isApproved": zod.boolean().optional()
+})
+
+export const UpdateGuestbookEntryResponse = zod.object({
+  "id": zod.number(),
+  "authorName": zod.string(),
+  "message": zod.string(),
+  "relationship": zod.string().nullish(),
+  "isApproved": zod.boolean().optional(),
+  "createdAt": zod.string()
 })
 
 
@@ -373,6 +398,178 @@ export const DeleteCountdownEventParams = zod.object({
 })
 
 export const DeleteCountdownEventResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary List AI knowledge entries
+ */
+export const ListAiKnowledgeResponseItem = zod.object({
+  "id": zod.number(),
+  "topic": zod.string(),
+  "content": zod.string(),
+  "category": zod.string().nullish(),
+  "tags": zod.array(zod.string()).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string().optional()
+})
+export const ListAiKnowledgeResponse = zod.array(ListAiKnowledgeResponseItem)
+
+
+/**
+ * @summary Create AI knowledge entry (admin)
+ */
+export const CreateAiKnowledgeBody = zod.object({
+  "topic": zod.string(),
+  "content": zod.string(),
+  "category": zod.string().optional(),
+  "tags": zod.array(zod.string()).optional()
+})
+
+
+/**
+ * @summary Update AI knowledge entry (admin)
+ */
+export const UpdateAiKnowledgeParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateAiKnowledgeBody = zod.object({
+  "topic": zod.string(),
+  "content": zod.string(),
+  "category": zod.string().optional(),
+  "tags": zod.array(zod.string()).optional()
+})
+
+export const UpdateAiKnowledgeResponse = zod.object({
+  "id": zod.number(),
+  "topic": zod.string(),
+  "content": zod.string(),
+  "category": zod.string().nullish(),
+  "tags": zod.array(zod.string()).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string().optional()
+})
+
+
+/**
+ * @summary Delete AI knowledge entry (admin)
+ */
+export const DeleteAiKnowledgeParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteAiKnowledgeResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Send a message to the AI Mariam assistant (streaming SSE)
+ */
+export const AiChatBody = zod.object({
+  "message": zod.string(),
+  "history": zod.array(zod.object({
+  "role": zod.string(),
+  "content": zod.string()
+})).optional()
+})
+
+
+/**
+ * @summary List active easter eggs (admin sees all)
+ */
+export const ListEasterEggsResponseItem = zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "triggerCode": zod.string(),
+  "content": zod.string(),
+  "contentType": zod.string(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.string()
+})
+export const ListEasterEggsResponse = zod.array(ListEasterEggsResponseItem)
+
+
+/**
+ * @summary Create easter egg (admin)
+ */
+export const CreateEasterEggBody = zod.object({
+  "title": zod.string(),
+  "triggerCode": zod.string(),
+  "content": zod.string(),
+  "contentType": zod.string(),
+  "isActive": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Trigger an easter egg by its secret code
+ */
+export const TriggerEasterEggParams = zod.object({
+  "code": zod.coerce.string()
+})
+
+export const TriggerEasterEggResponse = zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "triggerCode": zod.string(),
+  "content": zod.string(),
+  "contentType": zod.string(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Delete easter egg (admin)
+ */
+export const DeleteEasterEggParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteEasterEggResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary List time capsule items
+ */
+export const ListTimeCapsuleItemsResponseItem = zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "content": zod.string(),
+  "contentType": zod.string(),
+  "unlockDate": zod.string(),
+  "isUnlocked": zod.boolean().optional(),
+  "previewHint": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const ListTimeCapsuleItemsResponse = zod.array(ListTimeCapsuleItemsResponseItem)
+
+
+/**
+ * @summary Create time capsule item (admin)
+ */
+export const CreateTimeCapsuleItemBody = zod.object({
+  "title": zod.string(),
+  "content": zod.string(),
+  "contentType": zod.string(),
+  "unlockDate": zod.string(),
+  "previewHint": zod.string().optional()
+})
+
+
+/**
+ * @summary Delete time capsule item (admin)
+ */
+export const DeleteTimeCapsuleItemParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteTimeCapsuleItemResponse = zod.object({
   "success": zod.boolean()
 })
 

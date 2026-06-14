@@ -23,16 +23,23 @@ import type {
   Achievement,
   AchievementInput,
   AdminSession,
+  AiChatInput,
+  AiKnowledgeEntry,
+  AiKnowledgeInput,
   AuthResult,
   CountdownEvent,
   CountdownEventInput,
+  EasterEgg,
+  EasterEggInput,
   ErrorResponse,
   GalleryItem,
   GalleryItemInput,
   GuestbookEntry,
   GuestbookEntryInput,
+  GuestbookEntryUpdate,
   HealthStatus,
   ListGalleryItemsParams,
+  ListGuestbookEntriesParams,
   ListMemoriesParams,
   LoginInput,
   Memory,
@@ -40,6 +47,8 @@ import type {
   MemoryList,
   MemoryUpdate,
   SuccessResponse,
+  TimeCapsuleInput,
+  TimeCapsuleItem,
   TimelineEvent,
   TimelineEventInput,
   TimelineEventUpdate,
@@ -1319,20 +1328,27 @@ export const useDeleteGalleryItem = <TError = ErrorType<unknown>,
       return useMutation(getDeleteGalleryItemMutationOptions(options));
     }
 
-export const getListGuestbookEntriesUrl = () => {
+export const getListGuestbookEntriesUrl = (params?: ListGuestbookEntriesParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/guestbook`
+  return stringifiedParams.length > 0 ? `/api/guestbook?${stringifiedParams}` : `/api/guestbook`
 }
 
 /**
  * @summary List guest book entries
  */
-export const listGuestbookEntries = async ( options?: RequestInit): Promise<GuestbookEntry[]> => {
+export const listGuestbookEntries = async (params?: ListGuestbookEntriesParams, options?: RequestInit): Promise<GuestbookEntry[]> => {
 
-  return customFetch<GuestbookEntry[]>(getListGuestbookEntriesUrl(),
+  return customFetch<GuestbookEntry[]>(getListGuestbookEntriesUrl(params),
   {
     ...options,
     method: 'GET'
@@ -1345,23 +1361,23 @@ export const listGuestbookEntries = async ( options?: RequestInit): Promise<Gues
 
 
 
-export const getListGuestbookEntriesQueryKey = () => {
+export const getListGuestbookEntriesQueryKey = (params?: ListGuestbookEntriesParams,) => {
     return [
-    `/api/guestbook`
+    `/api/guestbook`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getListGuestbookEntriesQueryOptions = <TData = Awaited<ReturnType<typeof listGuestbookEntries>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGuestbookEntries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getListGuestbookEntriesQueryOptions = <TData = Awaited<ReturnType<typeof listGuestbookEntries>>, TError = ErrorType<unknown>>(params?: ListGuestbookEntriesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGuestbookEntries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListGuestbookEntriesQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListGuestbookEntriesQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listGuestbookEntries>>> = ({ signal }) => listGuestbookEntries({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listGuestbookEntries>>> = ({ signal }) => listGuestbookEntries(params, { signal, ...requestOptions });
 
 
 
@@ -1379,11 +1395,11 @@ export type ListGuestbookEntriesQueryError = ErrorType<unknown>
  */
 
 export function useListGuestbookEntries<TData = Awaited<ReturnType<typeof listGuestbookEntries>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGuestbookEntries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ params?: ListGuestbookEntriesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGuestbookEntries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getListGuestbookEntriesQueryOptions(options)
+  const queryOptions = getListGuestbookEntriesQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
@@ -1465,6 +1481,78 @@ export const useCreateGuestbookEntry = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getCreateGuestbookEntryMutationOptions(options));
+    }
+
+export const getUpdateGuestbookEntryUrl = (id: number,) => {
+
+
+
+
+  return `/api/guestbook/${id}`
+}
+
+/**
+ * @summary Approve or update a guest book entry (admin)
+ */
+export const updateGuestbookEntry = async (id: number,
+    guestbookEntryUpdate: GuestbookEntryUpdate, options?: RequestInit): Promise<GuestbookEntry> => {
+
+  return customFetch<GuestbookEntry>(getUpdateGuestbookEntryUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      guestbookEntryUpdate,)
+  }
+);}
+
+
+
+
+export const getUpdateGuestbookEntryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateGuestbookEntry>>, TError,{id: number;data: BodyType<GuestbookEntryUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateGuestbookEntry>>, TError,{id: number;data: BodyType<GuestbookEntryUpdate>}, TContext> => {
+
+const mutationKey = ['updateGuestbookEntry'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateGuestbookEntry>>, {id: number;data: BodyType<GuestbookEntryUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateGuestbookEntry(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateGuestbookEntryMutationResult = NonNullable<Awaited<ReturnType<typeof updateGuestbookEntry>>>
+    export type UpdateGuestbookEntryMutationBody = BodyType<GuestbookEntryUpdate>
+    export type UpdateGuestbookEntryMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Approve or update a guest book entry (admin)
+ */
+export const useUpdateGuestbookEntry = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateGuestbookEntry>>, TError,{id: number;data: BodyType<GuestbookEntryUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateGuestbookEntry>>,
+        TError,
+        {id: number;data: BodyType<GuestbookEntryUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateGuestbookEntryMutationOptions(options));
     }
 
 export const getDeleteGuestbookEntryUrl = (id: number,) => {
@@ -1971,5 +2059,879 @@ export const useDeleteCountdownEvent = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getDeleteCountdownEventMutationOptions(options));
+    }
+
+export const getListAiKnowledgeUrl = () => {
+
+
+
+
+  return `/api/ai-knowledge`
+}
+
+/**
+ * @summary List AI knowledge entries
+ */
+export const listAiKnowledge = async ( options?: RequestInit): Promise<AiKnowledgeEntry[]> => {
+
+  return customFetch<AiKnowledgeEntry[]>(getListAiKnowledgeUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAiKnowledgeQueryKey = () => {
+    return [
+    `/api/ai-knowledge`
+    ] as const;
+    }
+
+
+export const getListAiKnowledgeQueryOptions = <TData = Awaited<ReturnType<typeof listAiKnowledge>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAiKnowledge>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAiKnowledgeQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAiKnowledge>>> = ({ signal }) => listAiKnowledge({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAiKnowledge>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAiKnowledgeQueryResult = NonNullable<Awaited<ReturnType<typeof listAiKnowledge>>>
+export type ListAiKnowledgeQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List AI knowledge entries
+ */
+
+export function useListAiKnowledge<TData = Awaited<ReturnType<typeof listAiKnowledge>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAiKnowledge>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAiKnowledgeQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateAiKnowledgeUrl = () => {
+
+
+
+
+  return `/api/ai-knowledge`
+}
+
+/**
+ * @summary Create AI knowledge entry (admin)
+ */
+export const createAiKnowledge = async (aiKnowledgeInput: AiKnowledgeInput, options?: RequestInit): Promise<AiKnowledgeEntry> => {
+
+  return customFetch<AiKnowledgeEntry>(getCreateAiKnowledgeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      aiKnowledgeInput,)
+  }
+);}
+
+
+
+
+export const getCreateAiKnowledgeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAiKnowledge>>, TError,{data: BodyType<AiKnowledgeInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAiKnowledge>>, TError,{data: BodyType<AiKnowledgeInput>}, TContext> => {
+
+const mutationKey = ['createAiKnowledge'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAiKnowledge>>, {data: BodyType<AiKnowledgeInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAiKnowledge(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAiKnowledgeMutationResult = NonNullable<Awaited<ReturnType<typeof createAiKnowledge>>>
+    export type CreateAiKnowledgeMutationBody = BodyType<AiKnowledgeInput>
+    export type CreateAiKnowledgeMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create AI knowledge entry (admin)
+ */
+export const useCreateAiKnowledge = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAiKnowledge>>, TError,{data: BodyType<AiKnowledgeInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createAiKnowledge>>,
+        TError,
+        {data: BodyType<AiKnowledgeInput>},
+        TContext
+      > => {
+      return useMutation(getCreateAiKnowledgeMutationOptions(options));
+    }
+
+export const getUpdateAiKnowledgeUrl = (id: number,) => {
+
+
+
+
+  return `/api/ai-knowledge/${id}`
+}
+
+/**
+ * @summary Update AI knowledge entry (admin)
+ */
+export const updateAiKnowledge = async (id: number,
+    aiKnowledgeInput: AiKnowledgeInput, options?: RequestInit): Promise<AiKnowledgeEntry> => {
+
+  return customFetch<AiKnowledgeEntry>(getUpdateAiKnowledgeUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      aiKnowledgeInput,)
+  }
+);}
+
+
+
+
+export const getUpdateAiKnowledgeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAiKnowledge>>, TError,{id: number;data: BodyType<AiKnowledgeInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAiKnowledge>>, TError,{id: number;data: BodyType<AiKnowledgeInput>}, TContext> => {
+
+const mutationKey = ['updateAiKnowledge'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAiKnowledge>>, {id: number;data: BodyType<AiKnowledgeInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAiKnowledge(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAiKnowledgeMutationResult = NonNullable<Awaited<ReturnType<typeof updateAiKnowledge>>>
+    export type UpdateAiKnowledgeMutationBody = BodyType<AiKnowledgeInput>
+    export type UpdateAiKnowledgeMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update AI knowledge entry (admin)
+ */
+export const useUpdateAiKnowledge = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAiKnowledge>>, TError,{id: number;data: BodyType<AiKnowledgeInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAiKnowledge>>,
+        TError,
+        {id: number;data: BodyType<AiKnowledgeInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateAiKnowledgeMutationOptions(options));
+    }
+
+export const getDeleteAiKnowledgeUrl = (id: number,) => {
+
+
+
+
+  return `/api/ai-knowledge/${id}`
+}
+
+/**
+ * @summary Delete AI knowledge entry (admin)
+ */
+export const deleteAiKnowledge = async (id: number, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getDeleteAiKnowledgeUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteAiKnowledgeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAiKnowledge>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAiKnowledge>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteAiKnowledge'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAiKnowledge>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAiKnowledge(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAiKnowledgeMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAiKnowledge>>>
+
+    export type DeleteAiKnowledgeMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete AI knowledge entry (admin)
+ */
+export const useDeleteAiKnowledge = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAiKnowledge>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAiKnowledge>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteAiKnowledgeMutationOptions(options));
+    }
+
+export const getAiChatUrl = () => {
+
+
+
+
+  return `/api/ai/chat`
+}
+
+/**
+ * @summary Send a message to the AI Mariam assistant (streaming SSE)
+ */
+export const aiChat = async (aiChatInput: AiChatInput, options?: RequestInit): Promise<string> => {
+
+  return customFetch<string>(getAiChatUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      aiChatInput,)
+  }
+);}
+
+
+
+
+export const getAiChatMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof aiChat>>, TError,{data: BodyType<AiChatInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof aiChat>>, TError,{data: BodyType<AiChatInput>}, TContext> => {
+
+const mutationKey = ['aiChat'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof aiChat>>, {data: BodyType<AiChatInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  aiChat(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AiChatMutationResult = NonNullable<Awaited<ReturnType<typeof aiChat>>>
+    export type AiChatMutationBody = BodyType<AiChatInput>
+    export type AiChatMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Send a message to the AI Mariam assistant (streaming SSE)
+ */
+export const useAiChat = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof aiChat>>, TError,{data: BodyType<AiChatInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof aiChat>>,
+        TError,
+        {data: BodyType<AiChatInput>},
+        TContext
+      > => {
+      return useMutation(getAiChatMutationOptions(options));
+    }
+
+export const getListEasterEggsUrl = () => {
+
+
+
+
+  return `/api/easter-eggs`
+}
+
+/**
+ * @summary List active easter eggs (admin sees all)
+ */
+export const listEasterEggs = async ( options?: RequestInit): Promise<EasterEgg[]> => {
+
+  return customFetch<EasterEgg[]>(getListEasterEggsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListEasterEggsQueryKey = () => {
+    return [
+    `/api/easter-eggs`
+    ] as const;
+    }
+
+
+export const getListEasterEggsQueryOptions = <TData = Awaited<ReturnType<typeof listEasterEggs>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listEasterEggs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListEasterEggsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listEasterEggs>>> = ({ signal }) => listEasterEggs({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listEasterEggs>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListEasterEggsQueryResult = NonNullable<Awaited<ReturnType<typeof listEasterEggs>>>
+export type ListEasterEggsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List active easter eggs (admin sees all)
+ */
+
+export function useListEasterEggs<TData = Awaited<ReturnType<typeof listEasterEggs>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listEasterEggs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListEasterEggsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateEasterEggUrl = () => {
+
+
+
+
+  return `/api/easter-eggs`
+}
+
+/**
+ * @summary Create easter egg (admin)
+ */
+export const createEasterEgg = async (easterEggInput: EasterEggInput, options?: RequestInit): Promise<EasterEgg> => {
+
+  return customFetch<EasterEgg>(getCreateEasterEggUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      easterEggInput,)
+  }
+);}
+
+
+
+
+export const getCreateEasterEggMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createEasterEgg>>, TError,{data: BodyType<EasterEggInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createEasterEgg>>, TError,{data: BodyType<EasterEggInput>}, TContext> => {
+
+const mutationKey = ['createEasterEgg'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createEasterEgg>>, {data: BodyType<EasterEggInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createEasterEgg(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateEasterEggMutationResult = NonNullable<Awaited<ReturnType<typeof createEasterEgg>>>
+    export type CreateEasterEggMutationBody = BodyType<EasterEggInput>
+    export type CreateEasterEggMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create easter egg (admin)
+ */
+export const useCreateEasterEgg = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createEasterEgg>>, TError,{data: BodyType<EasterEggInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createEasterEgg>>,
+        TError,
+        {data: BodyType<EasterEggInput>},
+        TContext
+      > => {
+      return useMutation(getCreateEasterEggMutationOptions(options));
+    }
+
+export const getTriggerEasterEggUrl = (code: string,) => {
+
+
+
+
+  return `/api/easter-eggs/trigger/${code}`
+}
+
+/**
+ * @summary Trigger an easter egg by its secret code
+ */
+export const triggerEasterEgg = async (code: string, options?: RequestInit): Promise<EasterEgg> => {
+
+  return customFetch<EasterEgg>(getTriggerEasterEggUrl(code),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTriggerEasterEggQueryKey = (code: string,) => {
+    return [
+    `/api/easter-eggs/trigger/${code}`
+    ] as const;
+    }
+
+
+export const getTriggerEasterEggQueryOptions = <TData = Awaited<ReturnType<typeof triggerEasterEgg>>, TError = ErrorType<ErrorResponse>>(code: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof triggerEasterEgg>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTriggerEasterEggQueryKey(code);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof triggerEasterEgg>>> = ({ signal }) => triggerEasterEgg(code, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(code), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof triggerEasterEgg>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type TriggerEasterEggQueryResult = NonNullable<Awaited<ReturnType<typeof triggerEasterEgg>>>
+export type TriggerEasterEggQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Trigger an easter egg by its secret code
+ */
+
+export function useTriggerEasterEgg<TData = Awaited<ReturnType<typeof triggerEasterEgg>>, TError = ErrorType<ErrorResponse>>(
+ code: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof triggerEasterEgg>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getTriggerEasterEggQueryOptions(code,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getDeleteEasterEggUrl = (id: number,) => {
+
+
+
+
+  return `/api/easter-eggs/${id}`
+}
+
+/**
+ * @summary Delete easter egg (admin)
+ */
+export const deleteEasterEgg = async (id: number, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getDeleteEasterEggUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteEasterEggMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteEasterEgg>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteEasterEgg>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteEasterEgg'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteEasterEgg>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteEasterEgg(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteEasterEggMutationResult = NonNullable<Awaited<ReturnType<typeof deleteEasterEgg>>>
+
+    export type DeleteEasterEggMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete easter egg (admin)
+ */
+export const useDeleteEasterEgg = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteEasterEgg>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteEasterEgg>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteEasterEggMutationOptions(options));
+    }
+
+export const getListTimeCapsuleItemsUrl = () => {
+
+
+
+
+  return `/api/time-capsule`
+}
+
+/**
+ * @summary List time capsule items
+ */
+export const listTimeCapsuleItems = async ( options?: RequestInit): Promise<TimeCapsuleItem[]> => {
+
+  return customFetch<TimeCapsuleItem[]>(getListTimeCapsuleItemsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListTimeCapsuleItemsQueryKey = () => {
+    return [
+    `/api/time-capsule`
+    ] as const;
+    }
+
+
+export const getListTimeCapsuleItemsQueryOptions = <TData = Awaited<ReturnType<typeof listTimeCapsuleItems>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listTimeCapsuleItems>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTimeCapsuleItemsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTimeCapsuleItems>>> = ({ signal }) => listTimeCapsuleItems({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTimeCapsuleItems>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListTimeCapsuleItemsQueryResult = NonNullable<Awaited<ReturnType<typeof listTimeCapsuleItems>>>
+export type ListTimeCapsuleItemsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List time capsule items
+ */
+
+export function useListTimeCapsuleItems<TData = Awaited<ReturnType<typeof listTimeCapsuleItems>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listTimeCapsuleItems>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListTimeCapsuleItemsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateTimeCapsuleItemUrl = () => {
+
+
+
+
+  return `/api/time-capsule`
+}
+
+/**
+ * @summary Create time capsule item (admin)
+ */
+export const createTimeCapsuleItem = async (timeCapsuleInput: TimeCapsuleInput, options?: RequestInit): Promise<TimeCapsuleItem> => {
+
+  return customFetch<TimeCapsuleItem>(getCreateTimeCapsuleItemUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      timeCapsuleInput,)
+  }
+);}
+
+
+
+
+export const getCreateTimeCapsuleItemMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTimeCapsuleItem>>, TError,{data: BodyType<TimeCapsuleInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createTimeCapsuleItem>>, TError,{data: BodyType<TimeCapsuleInput>}, TContext> => {
+
+const mutationKey = ['createTimeCapsuleItem'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createTimeCapsuleItem>>, {data: BodyType<TimeCapsuleInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createTimeCapsuleItem(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateTimeCapsuleItemMutationResult = NonNullable<Awaited<ReturnType<typeof createTimeCapsuleItem>>>
+    export type CreateTimeCapsuleItemMutationBody = BodyType<TimeCapsuleInput>
+    export type CreateTimeCapsuleItemMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create time capsule item (admin)
+ */
+export const useCreateTimeCapsuleItem = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTimeCapsuleItem>>, TError,{data: BodyType<TimeCapsuleInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createTimeCapsuleItem>>,
+        TError,
+        {data: BodyType<TimeCapsuleInput>},
+        TContext
+      > => {
+      return useMutation(getCreateTimeCapsuleItemMutationOptions(options));
+    }
+
+export const getDeleteTimeCapsuleItemUrl = (id: number,) => {
+
+
+
+
+  return `/api/time-capsule/${id}`
+}
+
+/**
+ * @summary Delete time capsule item (admin)
+ */
+export const deleteTimeCapsuleItem = async (id: number, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getDeleteTimeCapsuleItemUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteTimeCapsuleItemMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteTimeCapsuleItem>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteTimeCapsuleItem>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteTimeCapsuleItem'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteTimeCapsuleItem>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteTimeCapsuleItem(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteTimeCapsuleItemMutationResult = NonNullable<Awaited<ReturnType<typeof deleteTimeCapsuleItem>>>
+
+    export type DeleteTimeCapsuleItemMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete time capsule item (admin)
+ */
+export const useDeleteTimeCapsuleItem = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteTimeCapsuleItem>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteTimeCapsuleItem>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteTimeCapsuleItemMutationOptions(options));
     }
 

@@ -1,32 +1,42 @@
 import { motion } from "framer-motion";
 import { Link } from "wouter";
-import { 
-  useGetUniverseStats, 
-  useListCountdownEvents, 
+import {
+  useGetUniverseStats,
+  useListCountdownEvents,
   useListGuestbookEntries,
   getGetUniverseStatsQueryKey,
   getListCountdownEventsQueryKey,
   getListGuestbookEntriesQueryKey
 } from "@workspace/api-client-react";
-import { 
-  Camera, 
-  BookHeart, 
-  Clock, 
-  Award, 
-  BookOpen, 
+import {
+  Camera,
+  BookHeart,
+  Clock,
+  Award,
+  BookOpen,
   CalendarDays,
   Sparkles,
-  ChevronRight
+  ChevronRight,
+  Brain,
+  Key,
+  Heart,
+  Star
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 const navItems = [
-  { title: "Memories", icon: BookHeart, path: "/universe/memories", color: "text-primary" },
-  { title: "Gallery", icon: Camera, path: "/universe/gallery", color: "text-secondary" },
-  { title: "Timeline", icon: Clock, path: "/universe/timeline", color: "text-chart-3" },
-  { title: "Guestbook", icon: BookOpen, path: "/guestbook", color: "text-chart-4" },
-  { title: "Achievements", icon: Award, path: "/universe/achievements", color: "text-chart-5" },
-  { title: "Events", icon: CalendarDays, path: "/universe/events", color: "text-primary" },
+  { title: "Memories", icon: BookHeart, path: "/universe/memories", color: "#daa520", stat: "memoriesCount", unit: "memories" },
+  { title: "Guestbook", icon: BookOpen, path: "/guestbook", color: "#c9956a", stat: "guestbookEntriesCount", unit: "messages" },
+  { title: "Gallery", icon: Camera, path: "/universe/gallery", color: "#4169e1", stat: "galleryItemsCount", unit: "items" },
+  { title: "Timeline", icon: Clock, path: "/universe/timeline", color: "#9370db", stat: "timelineEventsCount", unit: "events" },
+  { title: "Achievements", icon: Award, path: "/universe/achievements", color: "#ff9800", stat: "achievementsCount", unit: "awards" },
+];
+
+const featureItems = [
+  { title: "AI Assistant", icon: Brain, path: "/ai", color: "#daa520", desc: "Ask anything about Mariam" },
+  { title: "Time Capsule", icon: Clock, path: "/time-capsule", color: "#9370db", desc: "Sealed messages over time" },
+  { title: "Hidden Secrets", icon: Key, path: "/secrets", color: "#6a0dad", desc: "Discover easter eggs" },
+  { title: "The Ending", icon: Heart, path: "/ending", color: "#e91e63", desc: "A final cinematic experience" },
 ];
 
 export default function UniverseHub() {
@@ -46,126 +56,173 @@ export default function UniverseHub() {
   const recentEntries = guestbookEntries?.slice(0, 3);
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans p-6 md:p-12 relative overflow-hidden">
-      {/* Background elements */}
-      <div className="absolute top-0 left-0 w-full h-96 bg-gradient-to-b from-primary/5 to-transparent pointer-events-none" />
-      <div className="absolute -top-40 -right-40 w-96 h-96 bg-primary/10 rounded-full blur-[100px] pointer-events-none" />
-      <div className="absolute top-1/3 -left-20 w-72 h-72 bg-secondary/10 rounded-full blur-[80px] pointer-events-none" />
+    <div className="min-h-screen bg-[#09090f] text-white relative overflow-hidden" style={{ fontFamily: "Inter, sans-serif" }}>
+      {/* Stars */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden">
+        {Array.from({ length: 80 }).map((_, i) => (
+          <motion.div key={i} className="absolute rounded-full bg-white"
+            style={{ left: `${Math.random() * 100}%`, top: `${Math.random() * 100}%`, width: `${Math.random() * 2 + 0.5}px`, height: `${Math.random() * 2 + 0.5}px`, opacity: Math.random() * 0.4 + 0.05 }}
+            animate={{ opacity: [null, Math.random() * 0.5 + 0.1, null] }}
+            transition={{ duration: Math.random() * 5 + 2, repeat: Infinity, repeatType: "mirror", delay: Math.random() * 3 }} />
+        ))}
+      </div>
 
-      <div className="max-w-6xl mx-auto relative z-10">
-        <header className="mb-16 text-center md:text-left flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div>
-            <motion.h1 
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-4xl md:text-6xl font-serif font-medium text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary mb-4"
-            >
+      {/* Ambient glows */}
+      <div className="fixed top-0 right-0 w-[600px] h-[600px] pointer-events-none" style={{ background: "radial-gradient(ellipse, rgba(184,134,11,0.04) 0%, transparent 70%)" }} />
+      <div className="fixed bottom-0 left-0 w-[500px] h-[500px] pointer-events-none" style={{ background: "radial-gradient(ellipse, rgba(147,112,219,0.04) 0%, transparent 70%)" }} />
+
+      <div className="relative z-10 max-w-6xl mx-auto px-6 py-10">
+
+        {/* Header */}
+        <div className="flex items-start justify-between mb-14 flex-wrap gap-6">
+          <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }}>
+            <div className="text-amber-400/60 text-xs uppercase tracking-widest mb-2">Welcome to</div>
+            <h1 className="text-5xl md:text-6xl font-light text-white" style={{ fontFamily: "Cormorant Garamond, serif", letterSpacing: "-0.02em" }}>
               The Universe Hub
-            </motion.h1>
-            <motion.p 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.2 }}
-              className="text-muted-foreground text-lg font-light tracking-wide"
-            >
-              Explore the constellation of memories and moments.
-            </motion.p>
-          </div>
-          
+            </h1>
+            <p className="text-white/35 text-base mt-2 font-light">
+              Explore the constellation of Mariam's memories and moments.
+            </p>
+          </motion.div>
+
           {nextEvent && (
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.3 }}
-              className="bg-card/50 backdrop-blur-md border border-primary/20 p-6 rounded-2xl shadow-lg inline-block"
-            >
-              <div className="flex items-center gap-3 text-primary mb-2">
-                <Sparkles className="w-5 h-5" />
-                <h3 className="font-serif font-medium text-xl">{nextEvent.title}</h3>
+            <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3 }}
+              className="rounded-2xl px-6 py-4 flex-shrink-0"
+              style={{ background: "rgba(184,134,11,0.07)", border: "1px solid rgba(184,134,11,0.2)" }}>
+              <div className="flex items-center gap-2 text-amber-400 mb-1">
+                <Sparkles size={14} />
+                <span className="text-xs uppercase tracking-widest">Coming up</span>
               </div>
-              <div className="text-2xl font-mono text-foreground">
+              <div className="text-white font-medium">{nextEvent.title}</div>
+              <div className="text-white/40 text-sm mt-0.5">
                 {formatDistanceToNow(new Date(nextEvent.targetDate), { addSuffix: true })}
               </div>
             </motion.div>
           )}
-        </header>
+        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-          <div className="lg:col-span-2 space-y-12">
-            <section>
-              <h2 className="text-2xl font-serif font-medium mb-6 flex items-center gap-3">
-                <Sparkles className="text-secondary w-5 h-5" /> 
-                Constellations
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Stats bar */}
+        {!statsLoading && stats && (
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
+            className="flex gap-6 mb-12 flex-wrap">
+            {[
+              { label: "Memories", value: stats.memoriesCount, color: "#daa520" },
+              { label: "Gallery Items", value: stats.galleryItemsCount, color: "#4169e1" },
+              { label: "Messages", value: stats.guestbookEntriesCount, color: "#c9956a" },
+              { label: "Achievements", value: stats.achievementsCount, color: "#ff9800" },
+              { label: "Timeline Events", value: stats.timelineEventsCount, color: "#9370db" },
+            ].map(s => (
+              <div key={s.label} className="flex items-center gap-2">
+                <div className="w-1.5 h-1.5 rounded-full" style={{ background: s.color }} />
+                <span className="text-white font-semibold text-sm">{s.value}</span>
+                <span className="text-white/30 text-sm">{s.label}</span>
+              </div>
+            ))}
+          </motion.div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Main nav */}
+          <div className="lg:col-span-2 space-y-6">
+            <div>
+              <h2 className="text-white/30 text-xs uppercase tracking-widest mb-4">Explore</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {navItems.map((item, i) => (
-                  <motion.div
-                    key={item.title}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.1 }}
-                  >
-                    <Link href={item.path} className="block group">
-                      <div className="bg-card hover:bg-card/80 border border-border hover:border-primary/50 p-6 rounded-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_30px_-12px_rgba(255,215,0,0.2)] flex items-center justify-between">
+                  <motion.div key={item.title} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}>
+                    <Link href={item.path}>
+                      <div className="group rounded-2xl p-5 flex items-center justify-between cursor-pointer transition-all hover:scale-[1.02]"
+                        style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}>
                         <div className="flex items-center gap-4">
-                          <div className={`p-3 rounded-xl bg-background border border-border ${item.color}`}>
-                            <item.icon className="w-6 h-6" />
+                          <div className="w-10 h-10 rounded-xl flex items-center justify-center"
+                            style={{ background: `${item.color}15`, border: `1px solid ${item.color}30` }}>
+                            <item.icon size={18} style={{ color: item.color }} />
                           </div>
                           <div>
-                            <h3 className="font-serif text-xl">{item.title}</h3>
-                            <p className="text-sm text-muted-foreground mt-1">
-                              {statsLoading ? "..." : (
-                                item.title === "Memories" ? `${stats?.memoriesCount || 0} items` :
-                                item.title === "Gallery" ? `${stats?.galleryItemsCount || 0} items` :
-                                item.title === "Timeline" ? `${stats?.timelineEventsCount || 0} events` :
-                                item.title === "Guestbook" ? `${stats?.guestbookEntriesCount || 0} entries` :
-                                item.title === "Achievements" ? `${stats?.achievementsCount || 0} unlocked` :
-                                "Explore section"
-                              )}
-                            </p>
+                            <div className="text-white text-sm font-medium">{item.title}</div>
+                            <div className="text-white/30 text-xs mt-0.5">
+                              {statsLoading ? "..." : `${(stats as Record<string, number>)?.[item.stat] ?? 0} ${item.unit}`}
+                            </div>
                           </div>
                         </div>
-                        <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                        <ChevronRight size={15} className="text-white/20 group-hover:text-white/60 transition-colors" />
                       </div>
                     </Link>
                   </motion.div>
                 ))}
               </div>
-            </section>
+            </div>
+
+            {/* Feature sections */}
+            <div>
+              <h2 className="text-white/30 text-xs uppercase tracking-widest mb-4">Special Experiences</h2>
+              <div className="grid grid-cols-2 gap-3">
+                {featureItems.map((item, i) => (
+                  <motion.div key={item.title} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 + i * 0.07 }}>
+                    <Link href={item.path}>
+                      <div className="group rounded-2xl p-5 cursor-pointer transition-all hover:scale-[1.02] h-full"
+                        style={{ background: `${item.color}08`, border: `1px solid ${item.color}20` }}>
+                        <item.icon size={20} className="mb-3" style={{ color: item.color }} />
+                        <div className="text-white text-sm font-medium">{item.title}</div>
+                        <div className="text-white/30 text-xs mt-0.5">{item.desc}</div>
+                      </div>
+                    </Link>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-8">
-            <section>
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-serif font-medium">Recent Messages</h2>
-                <Link href="/guestbook" className="text-sm text-primary hover:underline">View all</Link>
+          {/* Sidebar */}
+          <div className="space-y-6">
+            {/* Recent guestbook */}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-white/30 text-xs uppercase tracking-widest">Recent Messages</h2>
+                <Link href="/guestbook">
+                  <span className="text-amber-400/60 text-xs hover:text-amber-400 transition-colors cursor-pointer">View all</span>
+                </Link>
               </div>
-              
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {recentEntries?.length ? recentEntries.map((entry, i) => (
-                  <motion.div
-                    key={entry.id}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.15 }}
-                    className="bg-card/30 border border-border p-5 rounded-2xl backdrop-blur-sm relative overflow-hidden group"
-                  >
-                    <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-primary to-secondary opacity-50 group-hover:opacity-100 transition-opacity" />
-                    <p className="text-foreground/90 italic mb-4">"{entry.message}"</p>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="font-serif text-primary">{entry.authorName}</span>
-                      <span className="text-muted-foreground text-xs">
-                        {new Date(entry.createdAt).toLocaleDateString()}
-                      </span>
+                  <motion.div key={entry.id} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.12 }}
+                    className="rounded-xl p-4 relative overflow-hidden"
+                    style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+                    <div className="absolute top-0 left-0 w-0.5 h-full" style={{ background: "linear-gradient(to bottom, #b8860b, #c9956a)" }} />
+                    <p className="text-white/60 text-xs italic leading-relaxed line-clamp-2 mb-2">"{entry.message}"</p>
+                    <div className="flex items-center justify-between">
+                      <span className="text-amber-400/70 text-xs">{entry.authorName}</span>
+                      <span className="text-white/20 text-xs">{new Date(entry.createdAt).toLocaleDateString()}</span>
                     </div>
                   </motion.div>
                 )) : (
-                  <div className="text-center p-8 bg-card/10 rounded-2xl border border-dashed border-border text-muted-foreground">
-                    No messages yet. Be the first!
+                  <div className="text-center py-8 text-white/20 text-sm rounded-xl"
+                    style={{ border: "1px dashed rgba(255,255,255,0.07)" }}>
+                    No messages yet.<br />Be the first!
                   </div>
                 )}
+
+                <Link href="/guestbook">
+                  <div className="rounded-xl p-3 text-center text-xs text-white/40 hover:text-white/70 cursor-pointer transition-colors"
+                    style={{ border: "1px solid rgba(255,255,255,0.07)" }}>
+                    Leave a message
+                  </div>
+                </Link>
               </div>
-            </section>
+            </div>
+
+            {/* Admin link */}
+            <div className="rounded-xl p-4"
+              style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)" }}>
+              <Star size={14} className="text-amber-400/40 mb-2" />
+              <div className="text-white/30 text-xs leading-relaxed">
+                Are you Mariam's guardian?
+              </div>
+              <Link href="/login">
+                <span className="text-amber-400/50 text-xs hover:text-amber-400 transition-colors cursor-pointer">
+                  Enter the Command Center
+                </span>
+              </Link>
+            </div>
           </div>
         </div>
       </div>

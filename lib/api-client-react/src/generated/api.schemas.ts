@@ -139,6 +139,10 @@ export interface GuestbookEntryInput {
   relationship?: string;
 }
 
+export interface GuestbookEntryUpdate {
+  isApproved?: boolean;
+}
+
 export interface Achievement {
   id: number;
   title: string;
@@ -176,6 +180,72 @@ export interface CountdownEventInput {
   isActive?: boolean;
 }
 
+export interface AiKnowledgeEntry {
+  id: number;
+  topic: string;
+  content: string;
+  /** @nullable */
+  category?: string | null;
+  tags?: string[];
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface AiKnowledgeInput {
+  topic: string;
+  content: string;
+  category?: string;
+  tags?: string[];
+}
+
+export interface AiChatMessage {
+  role: string;
+  content: string;
+}
+
+export interface AiChatInput {
+  message: string;
+  history?: AiChatMessage[];
+}
+
+export interface EasterEgg {
+  id: number;
+  title: string;
+  triggerCode: string;
+  content: string;
+  contentType: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface EasterEggInput {
+  title: string;
+  triggerCode: string;
+  content: string;
+  contentType: string;
+  isActive?: boolean;
+}
+
+export interface TimeCapsuleItem {
+  id: number;
+  title: string;
+  content: string;
+  contentType: string;
+  unlockDate: string;
+  isUnlocked?: boolean;
+  /** @nullable */
+  previewHint?: string | null;
+  createdAt: string;
+}
+
+export interface TimeCapsuleInput {
+  title: string;
+  content: string;
+  contentType: string;
+  unlockDate: string;
+  previewHint?: string;
+}
+
 export type ListMemoriesParams = {
 limit?: number;
 offset?: number;
@@ -184,5 +254,9 @@ category?: string;
 
 export type ListGalleryItemsParams = {
 type?: string;
+};
+
+export type ListGuestbookEntriesParams = {
+all?: string;
 };
 

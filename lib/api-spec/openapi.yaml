@@ -26,6 +26,14 @@ tags:
     description: Achievements and awards
   - name: countdown
     description: Countdown events
+  - name: aiknowledge
+    description: AI knowledge base management
+  - name: ai
+    description: AI assistant chat
+  - name: eastereggs
+    description: Easter egg system
+  - name: timecapsule
+    description: Time capsule locked content
 
 paths:
   /healthz:
@@ -356,6 +364,11 @@ paths:
       operationId: listGuestbookEntries
       tags: [guestbook]
       summary: List guest book entries
+      parameters:
+        - name: all
+          in: query
+          schema:
+            type: string
       responses:
         "200":
           description: Guest book entries
@@ -384,6 +397,29 @@ paths:
                 $ref: "#/components/schemas/GuestbookEntry"
 
   /guestbook/{id}:
+    patch:
+      operationId: updateGuestbookEntry
+      tags: [guestbook]
+      summary: Approve or update a guest book entry (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuestbookEntryUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuestbookEntry"
     delete:
       operationId: deleteGuestbookEntry
       tags: [guestbook]
@@ -490,6 +526,226 @@ paths:
       operationId: deleteCountdownEvent
       tags: [countdown]
       summary: Delete countdown event
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /ai-knowledge:
+    get:
+      operationId: listAiKnowledge
+      tags: [aiknowledge]
+      summary: List AI knowledge entries
+      responses:
+        "200":
+          description: Knowledge entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AiKnowledgeEntry"
+    post:
+      operationId: createAiKnowledge
+      tags: [aiknowledge]
+      summary: Create AI knowledge entry (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiKnowledgeInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiKnowledgeEntry"
+
+  /ai-knowledge/{id}:
+    patch:
+      operationId: updateAiKnowledge
+      tags: [aiknowledge]
+      summary: Update AI knowledge entry (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiKnowledgeInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiKnowledgeEntry"
+    delete:
+      operationId: deleteAiKnowledge
+      tags: [aiknowledge]
+      summary: Delete AI knowledge entry (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /ai/chat:
+    post:
+      operationId: aiChat
+      tags: [ai]
+      summary: Send a message to the AI Mariam assistant (streaming SSE)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiChatInput"
+      responses:
+        "200":
+          description: SSE stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  /easter-eggs:
+    get:
+      operationId: listEasterEggs
+      tags: [eastereggs]
+      summary: List active easter eggs (admin sees all)
+      responses:
+        "200":
+          description: Easter eggs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EasterEgg"
+    post:
+      operationId: createEasterEgg
+      tags: [eastereggs]
+      summary: Create easter egg (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EasterEggInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EasterEgg"
+
+  /easter-eggs/trigger/{code}:
+    get:
+      operationId: triggerEasterEgg
+      tags: [eastereggs]
+      summary: Trigger an easter egg by its secret code
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Easter egg content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EasterEgg"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /easter-eggs/{id}:
+    delete:
+      operationId: deleteEasterEgg
+      tags: [eastereggs]
+      summary: Delete easter egg (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /time-capsule:
+    get:
+      operationId: listTimeCapsuleItems
+      tags: [timecapsule]
+      summary: List time capsule items
+      responses:
+        "200":
+          description: Time capsule items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TimeCapsuleItem"
+    post:
+      operationId: createTimeCapsuleItem
+      tags: [timecapsule]
+      summary: Create time capsule item (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TimeCapsuleInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimeCapsuleItem"
+
+  /time-capsule/{id}:
+    delete:
+      operationId: deleteTimeCapsuleItem
+      tags: [timecapsule]
+      summary: Delete time capsule item (admin)
       parameters:
         - name: id
           in: path
@@ -742,6 +998,12 @@ components:
         relationship:
           type: string
 
+    GuestbookEntryUpdate:
+      type: object
+      properties:
+        isApproved:
+          type: boolean
+
     Achievement:
       type: object
       required: [id, title, description, type, createdAt]
@@ -805,3 +1067,129 @@ components:
           type: string
         isActive:
           type: boolean
+
+    AiKnowledgeEntry:
+      type: object
+      required: [id, topic, content, createdAt]
+      properties:
+        id:
+          type: integer
+        topic:
+          type: string
+        content:
+          type: string
+        category:
+          type: ["string", "null"]
+        tags:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    AiKnowledgeInput:
+      type: object
+      required: [topic, content]
+      properties:
+        topic:
+          type: string
+        content:
+          type: string
+        category:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+
+    AiChatInput:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiChatMessage"
+
+    AiChatMessage:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+        content:
+          type: string
+
+    EasterEgg:
+      type: object
+      required: [id, title, triggerCode, content, contentType, isActive, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        triggerCode:
+          type: string
+        content:
+          type: string
+        contentType:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    EasterEggInput:
+      type: object
+      required: [title, triggerCode, content, contentType]
+      properties:
+        title:
+          type: string
+        triggerCode:
+          type: string
+        content:
+          type: string
+        contentType:
+          type: string
+        isActive:
+          type: boolean
+
+    TimeCapsuleItem:
+      type: object
+      required: [id, title, content, contentType, unlockDate, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+        contentType:
+          type: string
+        unlockDate:
+          type: string
+        isUnlocked:
+          type: boolean
+        previewHint:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    TimeCapsuleInput:
+      type: object
+      required: [title, content, contentType, unlockDate]
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+        contentType:
+          type: string
+        unlockDate:
+          type: string
+        previewHint:
+          type: string

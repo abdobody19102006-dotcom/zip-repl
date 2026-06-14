@@ -8,3 +8,4 @@ export * from "./guestbook";
 export * from "./achievements";
 export * from "./countdown";
 export * from "./easterEggs";
+export * from "./timeCapsule";

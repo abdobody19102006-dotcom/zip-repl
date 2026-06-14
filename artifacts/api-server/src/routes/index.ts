@@ -8,6 +8,10 @@ import galleryRouter from "./gallery";
 import guestbookRouter from "./guestbook";
 import achievementsRouter from "./achievements";
 import countdownRouter from "./countdown";
+import aiKnowledgeRouter from "./aiKnowledge";
+import aiChatRouter from "./aiChat";
+import easterEggsRouter from "./easterEggs";
+import timeCapsuleRouter from "./timeCapsule";
 
 const router: IRouter = Router();
 
@@ -20,5 +24,9 @@ router.use(galleryRouter);
 router.use(guestbookRouter);
 router.use(achievementsRouter);
 router.use(countdownRouter);
+router.use(aiKnowledgeRouter);
+router.use(aiChatRouter);
+router.use(easterEggsRouter);
+router.use(timeCapsuleRouter);
 
 export default router;

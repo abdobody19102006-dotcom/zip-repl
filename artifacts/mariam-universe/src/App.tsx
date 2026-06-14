@@ -9,6 +9,10 @@ import GuestbookPage from "@/pages/guestbook";
 import AdminLogin from "@/pages/login";
 import AdminDashboard from "@/pages/dashboard";
 import AccessDenied from "@/pages/access-denied";
+import AiAssistantPage from "@/pages/ai-assistant";
+import TimeCapsulePage from "@/pages/time-capsule";
+import EasterEggPage from "@/pages/easter-eggs";
+import EndingPage from "@/pages/ending";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -32,6 +36,10 @@ function Router() {
       <Route path="/login" component={AdminLogin} />
       <Route path="/dashboard" component={AdminDashboard} />
       <Route path="/access-denied" component={AccessDenied} />
+      <Route path="/ai" component={AiAssistantPage} />
+      <Route path="/time-capsule" component={TimeCapsulePage} />
+      <Route path="/secrets" component={EasterEggPage} />
+      <Route path="/ending" component={EndingPage} />
       <Route component={NotFound} />
     </Switch>
   );

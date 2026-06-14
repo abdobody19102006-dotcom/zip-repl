@@ -3,6 +3,8 @@ import cors from "cors";
 import pinoHttp from "pino-http";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
+import { sql } from "drizzle-orm";
+import { db } from "@workspace/db";
 import router from "./routes";
 import { logger } from "./lib/logger";
 
@@ -41,11 +43,25 @@ app.use(express.urlencoded({ extended: true }));
 const SESSION_SECRET = process.env.SESSION_SECRET ?? "mariam-universe-secret-2024";
 const DATABASE_URL = process.env.DATABASE_URL;
 
+// Manually create the sessions table.
+// connect-pg-simple's createTableIfMissing reads table.sql relative to __dirname,
+// but esbuild bundles change __dirname to the dist/ output directory, causing
+// ENOENT errors at runtime. We bypass this by running the DDL directly.
+db.execute(sql.raw(`
+  CREATE TABLE IF NOT EXISTS "sessions" (
+    "sid" varchar NOT NULL COLLATE "default",
+    "sess" json NOT NULL,
+    "expire" timestamp(6) NOT NULL,
+    CONSTRAINT "sessions_pkey" PRIMARY KEY ("sid") NOT DEFERRABLE INITIALLY IMMEDIATE
+  );
+  CREATE INDEX IF NOT EXISTS "IDX_sessions_expire" ON "sessions" ("expire");
+`)).catch((err) => logger.error({ err }, "Failed to ensure sessions table"));
+
 const sessionStore = DATABASE_URL
   ? new PgSession({
       conString: DATABASE_URL,
       tableName: "sessions",
-      createTableIfMissing: true,
+      createTableIfMissing: false,
     })
   : undefined;
 
@@ -58,7 +74,7 @@ app.use(session({
     secure: process.env.NODE_ENV === "production",
     httpOnly: true,
     sameSite: "lax",
-    maxAge: 24 * 60 * 60 * 1000, // 1 day default
+    maxAge: 24 * 60 * 60 * 1000,
   },
 }));
 

@@ -152,6 +152,29 @@ router.post("/auth/login", async (req, res) => {
   }
 });
 
+router.patch("/auth/profile", async (req, res) => {
+  if (!req.session.userId) {
+    res.status(401).json({ error: "Not authenticated as a visitor" });
+    return;
+  }
+  const { name } = req.body as { name?: string };
+  if (!name || name.trim().length < 2) {
+    res.status(400).json({ error: "Name must be at least 2 characters" });
+    return;
+  }
+  try {
+    const [user] = await db.update(usersTable)
+      .set({ name: name.trim() })
+      .where(eq(usersTable.id, req.session.userId))
+      .returning();
+    req.session.userName = user.name;
+    res.json({ success: true, name: user.name });
+  } catch (err) {
+    req.log.error({ err }, "Profile update failed");
+    res.status(500).json({ error: "Failed to update profile" });
+  }
+});
+
 router.post("/auth/logout", (req, res) => {
   req.session.destroy((err) => {
     if (err) {

@@ -10,7 +10,7 @@ import {
   Play, Pause, ChevronLeft, ChevronRight, Timer
 } from "lucide-react";
 
-interface Session { authenticated: boolean }
+interface Session { authenticated: boolean; role: "admin" | "visitor" | null; name: string | null; }
 interface Stats {
   memoriesCount: number; timelineEventsCount: number; galleryItemsCount: number;
   guestbookEntriesCount: number; achievementsCount: number; videosCount: number; voiceNotesCount: number;
@@ -144,8 +144,10 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     api("/auth/me").then(r => r.json()).then((s: Session) => {
-      if (!s.authenticated) setLocation("/login");
-      else { setSession(s); loadStats(); }
+      if (!s.authenticated) { setLocation("/login"); return; }
+      if (s.role !== "admin") { setLocation("/access-denied"); return; }
+      setSession(s);
+      loadStats();
     }).catch(() => setLocation("/login"));
   }, []);
 

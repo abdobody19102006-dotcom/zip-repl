@@ -17,6 +17,7 @@ import GalleryPage from "@/pages/gallery";
 import MemoriesPage from "@/pages/memories";
 import TimelinePage from "@/pages/timeline";
 import AchievementsPage from "@/pages/achievements";
+import ProfilePage from "@/pages/profile";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -48,6 +49,7 @@ function Router() {
       <Route path="/time-capsule" component={TimeCapsulePage} />
       <Route path="/secrets" component={EasterEggPage} />
       <Route path="/ending" component={EndingPage} />
+      <Route path="/profile" component={ProfilePage} />
       <Route component={NotFound} />
     </Switch>
   );

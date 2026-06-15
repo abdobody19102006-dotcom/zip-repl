@@ -1,78 +1,69 @@
-import { Router, type IRouter, type Request, type Response } from "express";
-import { Readable } from "stream";
-import { z } from "zod/v4";
-import { ObjectStorageService, ObjectNotFoundError } from "../lib/objectStorage";
-import { ObjectPermission } from "../lib/objectAcl";
+import { Router, type Request, type Response } from "express";
+import { existsSync, mkdirSync, writeFileSync, createReadStream, statSync } from "fs";
+import path from "path";
+import { randomUUID } from "crypto";
+import { requireAdmin } from "../middlewares/requireAdmin";
 
-const RequestUploadUrlBody = z.object({
-  name: z.string(),
-  size: z.number(),
-  contentType: z.string(),
+// ─── Upload directory ─────────────────────────────────────────────────────────
+// Store inside the workspace so files survive server restarts.
+const UPLOAD_BASE = path.join(
+  process.env.HOME ?? "/home/runner",
+  "workspace",
+  "data",
+  "uploads",
+);
+
+// Category folders keyed by MIME prefix / extension
+function getCategory(contentType: string, filename: string): string {
+  const ext = path.extname(filename).toLowerCase();
+  if (contentType.startsWith("image/")) return "photos";
+  if (contentType.startsWith("video/")) return "videos";
+  if (contentType.startsWith("audio/")) return "audio";
+  if ([".pdf", ".doc", ".docx"].includes(ext)) return "documents";
+  if ([".txt", ".json"].includes(ext)) return "documents";
+  return "memories";
+}
+
+// MIME type guessing for serve
+const MIME: Record<string, string> = {
+  ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+  ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml",
+  ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime",
+  ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav",
+  ".pdf": "application/pdf",
+  ".doc": "application/msword",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".txt": "text/plain", ".json": "application/json",
+};
+
+// Ensure all category folders exist on startup
+["photos", "videos", "audio", "documents", "memories"].forEach(cat => {
+  const dir = path.join(UPLOAD_BASE, cat);
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
 });
 
-const RequestUploadUrlResponse = z.object({
-  uploadURL: z.string(),
-  objectPath: z.string(),
-  metadata: z.object({
-    name: z.string().optional(),
-    size: z.number().optional(),
-    contentType: z.string().optional(),
-  }).optional(),
-});
+const router = Router();
 
-const router: IRouter = Router();
-const objectStorageService = new ObjectStorageService();
-
-/**
- * POST /storage/uploads/request-url
- *
- * Request a presigned URL for file upload.
- * The client sends JSON metadata (name, size, contentType) — NOT the file.
- * Then uploads the file directly to the returned presigned URL.
- */
-router.post("/storage/uploads/request-url", async (req: Request, res: Response) => {
-  const parsed = RequestUploadUrlBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: "Missing or invalid required fields" });
-    return;
-  }
-
+// ─── POST /storage/upload ─────────────────────────────────────────────────────
+// Accepts raw binary body. Query: ?name=filename&contentType=image/jpeg
+// Returns { url, name, size, category }
+router.post("/storage/upload", requireAdmin, async (req: Request, res: Response) => {
   try {
-    const { name, size, contentType } = parsed.data;
+    const contentType =
+      (req.query.contentType as string) ||
+      (req.headers["content-type"] as string) ||
+      "application/octet-stream";
+    const originalName = (req.query.name as string) || "upload";
+    const category = getCategory(contentType, originalName);
 
-    const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-    const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
+    const dir = path.join(UPLOAD_BASE, category);
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
 
-    res.json(
-      RequestUploadUrlResponse.parse({
-        uploadURL,
-        objectPath,
-        metadata: { name, size, contentType },
-      }),
-    );
-  } catch (error) {
-    req.log.error({ err: error }, "Error generating upload URL");
-    res.status(500).json({ error: "Failed to generate upload URL" });
-  }
-});
+    const ext = path.extname(originalName) || "";
+    const filename = `${randomUUID()}${ext}`;
+    const filepath = path.join(dir, filename);
 
-/**
- * POST /storage/upload
- *
- * Server-side file upload. Client sends the raw file binary as the request body
- * with the Content-Type header set to the file's MIME type.
- * Query params: ?name=filename.jpg&contentType=image/jpeg
- *
- * This avoids browser CORS issues with direct GCS signed URL uploads.
- */
-router.post("/storage/upload", async (req: Request, res: Response) => {
-  try {
-    const contentType = (req.query.contentType as string) || (req.headers["content-type"] as string) || "application/octet-stream";
-    const name = (req.query.name as string) || "upload";
-
-    const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-    const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
-
+    // Collect body chunks
     const chunks: Buffer[] = [];
     await new Promise<void>((resolve, reject) => {
       req.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -81,109 +72,88 @@ router.post("/storage/upload", async (req: Request, res: Response) => {
     });
     const body = Buffer.concat(chunks);
 
-    const putRes = await fetch(uploadURL, {
-      method: "PUT",
-      headers: { "Content-Type": contentType },
-      body,
-    });
-
-    if (!putRes.ok) {
-      req.log.error({ status: putRes.status }, "GCS upload failed");
-      res.status(502).json({ error: "Upload to storage failed" });
+    if (body.length === 0) {
+      res.status(400).json({ error: "Empty file" });
       return;
     }
 
-    const serveUrl = `/api/storage${objectPath}`;
-    res.json({ url: serveUrl, objectPath, name });
-  } catch (error) {
-    req.log.error({ err: error }, "Error uploading file");
-    res.status(500).json({ error: "Failed to upload file" });
+    writeFileSync(filepath, body);
+
+    const url = `/api/uploads/${category}/${filename}`;
+    res.json({ url, name: originalName, size: body.length, category });
+  } catch (err) {
+    req.log.error({ err }, "Local upload failed");
+    res.status(500).json({ error: "Upload failed — could not save file" });
   }
 });
 
-/**
- * GET /storage/public-objects/*
- *
- * Serve public assets from PUBLIC_OBJECT_SEARCH_PATHS.
- * These are unconditionally public — no authentication or ACL checks.
- * IMPORTANT: Always provide this endpoint when object storage is set up.
- */
-router.get("/storage/public-objects/*filePath", async (req: Request, res: Response) => {
+// ─── GET /uploads/:category/:filename ────────────────────────────────────────
+// Serves uploaded files. Public read access (no auth needed to view files).
+router.get("/uploads/:category/:filename", (req: Request, res: Response) => {
   try {
-    const raw = req.params.filePath;
-    const filePath = Array.isArray(raw) ? raw.join("/") : raw;
-    const file = await objectStorageService.searchPublicObject(filePath);
-    if (!file) {
+    // Sanitise — prevent path traversal
+    const category = path.basename(String(req.params.category));
+    const filename = path.basename(String(req.params.filename));
+    const filepath = path.join(UPLOAD_BASE, category, filename);
+
+    if (!existsSync(filepath)) {
       res.status(404).json({ error: "File not found" });
       return;
     }
 
-    const response = await objectStorageService.downloadObject(file);
+    const ext = path.extname(filename).toLowerCase();
+    const mime = MIME[ext] ?? "application/octet-stream";
+    const stat = statSync(filepath);
 
-    res.status(response.status);
-    response.headers.forEach((value, key) => res.setHeader(key, value));
+    res.setHeader("Content-Type", mime);
+    res.setHeader("Content-Length", stat.size);
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
 
-    if (response.body) {
-      const nodeStream = Readable.fromWeb(response.body as ReadableStream<Uint8Array>);
-      nodeStream.pipe(res);
-    } else {
-      res.end();
-    }
-  } catch (error) {
-    req.log.error({ err: error }, "Error serving public object");
-    res.status(500).json({ error: "Failed to serve public object" });
+    createReadStream(filepath).pipe(res);
+  } catch (err) {
+    req.log.error({ err }, "Failed to serve file");
+    res.status(500).json({ error: "Failed to serve file" });
   }
 });
 
-/**
- * GET /storage/objects/*
- *
- * Serve object entities from PRIVATE_OBJECT_DIR.
- * These are served from a separate path from /public-objects and can optionally
- * be protected with authentication or ACL checks based on the use case.
- */
-router.get("/storage/objects/*path", async (req: Request, res: Response) => {
+// ─── GET /uploads/list/:category ─────────────────────────────────────────────
+// List all uploaded files in a category (admin only)
+router.get("/uploads/list/:category", requireAdmin, (req: Request, res: Response) => {
   try {
-    const raw = req.params.path;
-    const wildcardPath = Array.isArray(raw) ? raw.join("/") : raw;
-    const objectPath = `/objects/${wildcardPath}`;
-    const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
+    const category = path.basename(String(req.params.category));
+    const dir = path.join(UPLOAD_BASE, category);
+    if (!existsSync(dir)) { res.json([]); return; }
 
-    // --- Protected route example (uncomment when using replit-auth) ---
-    // if (!req.isAuthenticated()) {
-    //   res.status(401).json({ error: "Unauthorized" });
-    //   return;
-    // }
-    // const canAccess = await objectStorageService.canAccessObjectEntity({
-    //   userId: req.user.id,
-    //   objectFile,
-    //   requestedPermission: ObjectPermission.READ,
-    // });
-    // if (!canAccess) {
-    //   res.status(403).json({ error: "Forbidden" });
-    //   return;
-    // }
-
-    const response = await objectStorageService.downloadObject(objectFile);
-
-    res.status(response.status);
-    response.headers.forEach((value, key) => res.setHeader(key, value));
-
-    if (response.body) {
-      const nodeStream = Readable.fromWeb(response.body as ReadableStream<Uint8Array>);
-      nodeStream.pipe(res);
-    } else {
-      res.end();
-    }
-  } catch (error) {
-    if (error instanceof ObjectNotFoundError) {
-      req.log.warn({ err: error }, "Object not found");
-      res.status(404).json({ error: "Object not found" });
-      return;
-    }
-    req.log.error({ err: error }, "Error serving object");
-    res.status(500).json({ error: "Failed to serve object" });
+    const { readdirSync } = require("fs") as typeof import("fs");
+    const files = readdirSync(dir).map((filename: string) => {
+      const stat = statSync(path.join(dir, filename));
+      return {
+        filename,
+        category,
+        url: `/api/uploads/${category}/${filename}`,
+        size: stat.size,
+        createdAt: stat.birthtime.toISOString(),
+      };
+    });
+    res.json(files);
+  } catch (err) {
+    req.log.error({ err }, "Failed to list uploads");
+    res.status(500).json({ error: "Failed to list uploads" });
   }
+});
+
+// ─── Legacy stub ─────────────────────────────────────────────────────────────
+// Old object-storage presigned URL endpoint — now unsupported
+router.post("/storage/uploads/request-url", (_req: Request, res: Response) => {
+  res.status(410).json({ error: "Use POST /api/storage/upload instead (local storage)" });
+});
+
+// Old GCS object serve routes — return 404 gracefully
+router.get("/storage/public-objects/*path", (_req: Request, res: Response) => {
+  res.status(404).json({ error: "File not found (migrated to local storage)" });
+});
+router.get("/storage/objects/*path", (_req: Request, res: Response) => {
+  res.status(404).json({ error: "File not found (migrated to local storage)" });
 });
 
 export default router;

@@ -23,17 +23,40 @@ type ActiveSection =
 const api = (path: string, opts?: RequestInit) =>
   fetch(`/api${path}`, { credentials: "include", headers: { "Content-Type": "application/json" }, ...opts });
 
-async function uploadFileToStorage(file: File): Promise<string> {
-  const params = new URLSearchParams({ name: file.name, contentType: file.type });
-  const r = await fetch(`/api/storage/upload?${params}`, {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": file.type },
-    body: file,
+async function uploadFileToStorage(
+  file: File,
+  onProgress?: (pct: number) => void,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const params = new URLSearchParams({ name: file.name, contentType: file.type });
+    xhr.open("POST", `/api/storage/upload?${params}`);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("Content-Type", file.type);
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const data = JSON.parse(xhr.responseText) as { url: string };
+          onProgress?.(100);
+          resolve(data.url);
+        } catch {
+          reject(new Error("Invalid response from server"));
+        }
+      } else {
+        let msg = "Upload failed";
+        try { msg = (JSON.parse(xhr.responseText) as { error: string }).error ?? msg; } catch {}
+        reject(new Error(msg));
+      }
+    };
+    xhr.onerror = () => reject(new Error("Network error — upload failed"));
+    xhr.ontimeout = () => reject(new Error("Upload timed out"));
+    xhr.timeout = 120_000;
+    xhr.send(file);
   });
-  if (!r.ok) throw new Error("Upload failed");
-  const data = await r.json() as { url: string };
-  return data.url;
 }
 
 function StatCard({ icon: Icon, label, value, color }: { icon: React.ElementType; label: string; value: number; color: string }) {
@@ -57,32 +80,52 @@ function UploadButton({ accept, label, onUpload, uploading }: {
   accept: string; label: string; onUpload: (url: string, file: File) => void; uploading: boolean;
 }) {
   const ref = useRef<HTMLInputElement>(null);
-  const [prog, setProg] = useState<string | null>(null);
+  const [prog, setProg] = useState<number | null>(null); // null = idle, 0-99 = uploading, -1 = error
+  const [errMsg, setErrMsg] = useState<string | null>(null);
 
   const handle = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setProg("Uploading...");
+    setErrMsg(null);
+    setProg(0);
     try {
-      const url = await uploadFileToStorage(file);
+      const url = await uploadFileToStorage(file, (pct) => setProg(pct));
       onUpload(url, file);
       setProg(null);
-    } catch {
-      setProg("Upload failed");
-      setTimeout(() => setProg(null), 2000);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Upload failed";
+      setErrMsg(msg);
+      setProg(-1);
+      setTimeout(() => { setProg(null); setErrMsg(null); }, 4000);
     }
     e.target.value = "";
   };
 
+  const isUploading = prog !== null && prog >= 0;
+  const isError = prog === -1;
+
   return (
-    <div className="flex items-center gap-2">
-      <input ref={ref} type="file" accept={accept} className="hidden" onChange={handle} />
-      <button type="button" onClick={() => ref.current?.click()} disabled={uploading || !!prog}
-        className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-white/70 hover:text-white transition-all disabled:opacity-40"
-        style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)" }}>
-        <Upload size={13} />
-        {prog ?? label}
-      </button>
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-2">
+        <input ref={ref} type="file" accept={accept} className="hidden" onChange={handle} />
+        <button type="button" onClick={() => ref.current?.click()} disabled={uploading || isUploading}
+          className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs transition-all disabled:opacity-40"
+          style={{
+            background: isError ? "rgba(239,68,68,0.15)" : "rgba(255,255,255,0.07)",
+            border: isError ? "1px solid rgba(239,68,68,0.35)" : "1px solid rgba(255,255,255,0.12)",
+            color: isError ? "#f87171" : "rgba(255,255,255,0.7)",
+          }}>
+          <Upload size={13} />
+          {isError ? "Failed — retry" : isUploading ? `Uploading ${prog}%` : label}
+        </button>
+      </div>
+      {isUploading && (
+        <div className="w-40 h-1 rounded-full" style={{ background: "rgba(255,255,255,0.08)" }}>
+          <div className="h-full rounded-full transition-all duration-200"
+            style={{ width: `${prog}%`, background: "linear-gradient(90deg, #b8860b, #daa520)" }} />
+        </div>
+      )}
+      {errMsg && <p className="text-red-400/70 text-xs">{errMsg}</p>}
     </div>
   );
 }

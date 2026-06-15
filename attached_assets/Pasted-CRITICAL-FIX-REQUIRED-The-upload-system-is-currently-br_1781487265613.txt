@@ -1,0 +1,125 @@
+CRITICAL FIX REQUIRED
+
+The upload system is currently broken.
+
+Files fail to upload or process correctly.
+
+Review and fix the entire upload architecture.
+
+==================================================
+IMPORTANT REQUIREMENT
+
+Do NOT depend on any external API.
+
+Do NOT use:
+
+- OpenAI API
+- Claude API
+- Gemini API
+- Firebase API
+- Any paid API
+- Any third-party AI API
+
+The upload system must work completely locally.
+
+==================================================
+FILE STORAGE
+
+Store uploaded files directly on the server.
+
+Use:
+
+- Local storage
+- Database storage
+- Server filesystem
+
+Choose the most reliable option.
+
+Files must remain available after page refreshes and server restarts.
+
+==================================================
+SUPPORTED FILE TYPES
+
+Support:
+
+- Images
+- DOCX
+- PDF
+- TXT
+- JSON
+- Videos
+
+==================================================
+UPLOAD REQUIREMENTS
+
+Fix:
+
+- Upload failures
+- File processing failures
+- File preview issues
+- File save issues
+- File retrieval issues
+
+Add:
+
+- Upload progress indicator
+- Success message
+- Error handling
+- Retry mechanism
+
+==================================================
+MEMORIES SYSTEM
+
+Users should be able to upload:
+
+📸 Photos
+
+📄 Documents
+
+🎥 Videos
+
+💌 Memories
+
+Store everything locally.
+
+==================================================
+AUTO ORGANIZATION
+
+Automatically organize uploads into folders:
+
+/photos
+
+/documents
+
+/videos
+
+/memories
+
+==================================================
+NO API DEPENDENCIES
+
+Nothing in the upload system should require:
+
+- API keys
+- Credits
+- External services
+- AI models
+
+Uploads should continue working even if all APIs are disabled.
+
+==================================================
+FAILSAFE SYSTEM
+
+If processing fails:
+
+- Keep the file
+- Prevent data loss
+- Show a useful error message
+- Allow retry
+
+==================================================
+FINAL GOAL
+
+Create a fully local, reliable upload system that does not depend on any API, credits, external AI service, or cloud provider.
+
+The upload system should work independently and remain stable even if all APIs are removed from the project.

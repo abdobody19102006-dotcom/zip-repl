@@ -223,10 +223,10 @@ export default function AdminDashboard() {
   };
 
   // Guestbook
-  const approveGuest = async (id: number, approve: boolean) => {
-    await api(`/guestbook/${id}`, { method: "PATCH", body: JSON.stringify({ isApproved: approve }) });
-    setGuests(prev => prev.map(g => g.id === id ? { ...g, isApproved: approve } : g));
-    toast({ description: approve ? "Message approved" : "Message hidden" });
+  const approveGuest = async (id: number, status: "approved" | "rejected") => {
+    await api(`/guestbook/${id}`, { method: "PATCH", body: JSON.stringify({ status }) });
+    setGuests(prev => prev.map(g => g.id === id ? { ...g, status, isApproved: status === "approved" } : g));
+    toast({ description: status === "approved" ? "Message approved" : "Message rejected" });
   };
   const deleteGuest = async (id: number) => {
     await api(`/guestbook/${id}`, { method: "DELETE" });
@@ -583,45 +583,84 @@ export default function AdminDashboard() {
           {/* GUESTBOOK */}
           {activeSection === "guestbook" && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-              <SectionHeader title="Guestbook" subtitle="Approve or reject visitor messages" accent={accent} />
+              <SectionHeader title="Guestbook Moderation" subtitle="Review and moderate visitor messages" accent={accent} />
+              {/* Status summary */}
+              {guests.length > 0 && (() => {
+                const pending = guests.filter(g => (g.status ?? (g.isApproved ? "approved" : "pending")) === "pending").length;
+                const approved = guests.filter(g => (g.status ?? (g.isApproved ? "approved" : "pending")) === "approved").length;
+                const rejected = guests.filter(g => (g.status ?? (g.isApproved ? "approved" : "pending")) === "rejected").length;
+                return (
+                  <div className="flex gap-3 mb-5">
+                    {pending > 0 && (
+                      <div className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs"
+                        style={{ background: "rgba(251,191,36,0.08)", border: "1px solid rgba(251,191,36,0.2)", color: "#fbbf24" }}>
+                        <div className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                        {pending} pending
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs"
+                      style={{ background: "rgba(74,222,128,0.06)", border: "1px solid rgba(74,222,128,0.15)", color: "#4ade80" }}>
+                      {approved} approved
+                    </div>
+                    {rejected > 0 && (
+                      <div className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs"
+                        style={{ background: "rgba(248,113,113,0.06)", border: "1px solid rgba(248,113,113,0.15)", color: "#f87171" }}>
+                        {rejected} rejected
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
               <div className="space-y-3">
                 {guests.length === 0 && <Empty text="No messages yet" />}
-                {guests.map(g => (
-                  <div key={g.id} className="rounded-2xl p-5"
-                    style={{ background: "rgba(255,255,255,0.04)", border: `1px solid ${g.isApproved ? "rgba(74,222,128,0.15)" : "rgba(255,255,255,0.07)"}` }}>
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="text-white text-sm font-medium">{g.authorName}</span>
-                          {g.relationship && <span className="text-white/30 text-xs">· {g.relationship}</span>}
-                          <span className={`text-xs px-2 py-0.5 rounded-full ${g.isApproved ? "text-green-400 bg-green-400/10" : "text-amber-400 bg-amber-400/10"}`}>
-                            {g.isApproved ? "Approved" : "Pending"}
-                          </span>
+                {guests.map(g => {
+                  const status: string = g.status ?? (g.isApproved ? "approved" : "pending");
+                  const statusColor = status === "approved" ? "rgba(74,222,128,0.2)" : status === "rejected" ? "rgba(248,113,113,0.15)" : "rgba(251,191,36,0.15)";
+                  const borderColor = status === "approved" ? "rgba(74,222,128,0.2)" : status === "rejected" ? "rgba(248,113,113,0.15)" : "rgba(255,255,255,0.08)";
+                  return (
+                    <div key={g.id} className="rounded-2xl p-5"
+                      style={{ background: "rgba(255,255,255,0.04)", border: `1px solid ${borderColor}` }}>
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1 flex-wrap">
+                            <span className="text-white text-sm font-medium">{g.authorName}</span>
+                            {g.relationship && <span className="text-white/30 text-xs">· {g.relationship}</span>}
+                            <span className="text-xs px-2 py-0.5 rounded-full"
+                              style={{
+                                background: statusColor,
+                                color: status === "approved" ? "#4ade80" : status === "rejected" ? "#f87171" : "#fbbf24",
+                              }}>
+                              {status === "approved" ? "Approved" : status === "rejected" ? "Rejected" : "Pending"}
+                            </span>
+                          </div>
+                          <p className="text-white/60 text-sm leading-relaxed">{g.message}</p>
+                          <p className="text-white/25 text-xs mt-2">{new Date(g.createdAt).toLocaleDateString()}</p>
                         </div>
-                        <p className="text-white/60 text-sm leading-relaxed">{g.message}</p>
-                        <p className="text-white/25 text-xs mt-2">{new Date(g.createdAt).toLocaleDateString()}</p>
-                      </div>
-                      <div className="flex gap-1.5 flex-shrink-0">
-                        {!g.isApproved && (
-                          <button onClick={() => approveGuest(g.id, true)}
-                            className="w-8 h-8 rounded-lg flex items-center justify-center text-green-400 hover:bg-green-400/10 transition-colors">
-                            <Check size={15} />
+                        <div className="flex gap-1.5 flex-shrink-0">
+                          {status !== "approved" && (
+                            <button onClick={() => approveGuest(g.id, "approved")}
+                              title="Approve"
+                              className="w-8 h-8 rounded-lg flex items-center justify-center text-green-400 hover:bg-green-400/10 transition-colors">
+                              <Check size={15} />
+                            </button>
+                          )}
+                          {status !== "rejected" && (
+                            <button onClick={() => approveGuest(g.id, "rejected")}
+                              title="Reject"
+                              className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-400 hover:bg-rose-400/10 transition-colors">
+                              <X size={15} />
+                            </button>
+                          )}
+                          <button onClick={() => deleteGuest(g.id)}
+                            title="Delete permanently"
+                            className="w-8 h-8 rounded-lg flex items-center justify-center text-white/25 hover:text-rose-400 transition-colors">
+                            <Trash2 size={14} />
                           </button>
-                        )}
-                        {g.isApproved && (
-                          <button onClick={() => approveGuest(g.id, false)}
-                            className="w-8 h-8 rounded-lg flex items-center justify-center text-amber-400 hover:bg-amber-400/10 transition-colors">
-                            <X size={15} />
-                          </button>
-                        )}
-                        <button onClick={() => deleteGuest(g.id)}
-                          className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-400/60 hover:text-rose-400 transition-colors">
-                          <Trash2 size={14} />
-                        </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </motion.div>
           )}

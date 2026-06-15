@@ -7,10 +7,13 @@ export const guestbookEntriesTable = pgTable("guestbook_entries", {
   authorName: text("author_name").notNull(),
   message: text("message").notNull(),
   relationship: text("relationship"),
-  isApproved: boolean("is_approved").notNull().default(true),
+  isApproved: boolean("is_approved").notNull().default(false),
+  status: text("status").notNull().default("pending"), // "pending" | "approved" | "rejected"
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const insertGuestbookEntrySchema = createInsertSchema(guestbookEntriesTable).omit({ id: true, createdAt: true, isApproved: true });
+export const insertGuestbookEntrySchema = createInsertSchema(guestbookEntriesTable).omit({
+  id: true, createdAt: true, isApproved: true, status: true,
+});
 export type InsertGuestbookEntry = z.infer<typeof insertGuestbookEntrySchema>;
 export type GuestbookEntry = typeof guestbookEntriesTable.$inferSelect;

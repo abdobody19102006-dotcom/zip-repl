@@ -8,6 +8,7 @@ interface VisitorSession {
   authenticated: boolean;
   role: "admin" | "visitor" | null;
   name: string | null;
+  email: string | null;
 }
 
 const inputStyle = {
@@ -191,7 +192,7 @@ export default function ProfilePage() {
                 <span className="text-white/35 text-xs uppercase tracking-wider">Email</span>
                 <span className="ml-auto text-white/15 text-xs">Read-only</span>
               </div>
-              <p className="text-white/50 text-sm">{session.name ? "—" : "—"}</p>
+              <p className="text-white/50 text-sm">{session.email ?? "—"}</p>
             </div>
           </div>
         </motion.div>

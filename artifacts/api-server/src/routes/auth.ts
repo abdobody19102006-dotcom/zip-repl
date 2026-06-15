@@ -186,14 +186,19 @@ router.post("/auth/logout", (req, res) => {
 
 router.get("/auth/me", (req, res) => {
   if (req.session.adminAuthenticated === true) {
-    res.json({ authenticated: true, role: "admin", name: "Administrator" });
+    res.json({ authenticated: true, role: "admin", name: "Administrator", email: req.session.adminEmail ?? null });
     return;
   }
   if (req.session.userId) {
-    res.json({ authenticated: true, role: "visitor", name: req.session.userName ?? null });
+    res.json({
+      authenticated: true,
+      role: "visitor",
+      name: req.session.userName ?? null,
+      email: req.session.userEmail ?? null,
+    });
     return;
   }
-  res.json({ authenticated: false, role: null, name: null });
+  res.json({ authenticated: false, role: null, name: null, email: null });
 });
 
 export default router;

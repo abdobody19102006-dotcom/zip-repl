@@ -1,0 +1,238 @@
+CRITICAL FEATURE FIXES
+
+Several important features are not working correctly.
+
+Review, rebuild, and test all related systems.
+
+==================================================
+
+1. FIX GUESTBOOK SYSTEM
+   ==================================================
+
+The Guestbook is currently broken.
+
+Messages submitted by other users do not appear.
+
+Find the root cause and fix the entire Guestbook system.
+
+Requirements:
+
+- Messages must save correctly.
+- Messages must persist after page refresh.
+- Messages must persist after server restart.
+- Messages must be stored in the database.
+- Messages must be retrievable.
+- Messages must display correctly.
+
+Test the system thoroughly.
+
+==================================================
+2. ADMIN APPROVAL SYSTEM
+
+Do NOT publish Guestbook messages immediately.
+
+All new Guestbook messages must enter a moderation queue.
+
+Flow:
+
+User submits message
+
+↓
+
+Message status = Pending
+
+↓
+
+Visible only to Admin
+
+↓
+
+Admin reviews message
+
+↓
+
+Approve OR Reject
+
+==================================================
+APPROVE
+
+If approved:
+
+- Status becomes Approved
+- Message appears publicly in Guestbook
+
+==================================================
+REJECT
+
+If rejected:
+
+- Status becomes Rejected
+- Message is hidden
+- Message can be permanently deleted
+
+==================================================
+ADMIN DASHBOARD
+
+Create:
+
+📬 Guestbook Moderation Panel
+
+Admin can see:
+
+- Sender Name
+- User Account
+- Message
+- Date
+- Status
+
+Actions:
+
+✅ Approve
+
+❌ Reject
+
+🗑 Delete
+
+==================================================
+3. ACCOUNT SYSTEM
+
+Create a professional authentication system.
+
+Before accessing the website:
+
+Users should see:
+
+✨ Welcome to The Mariam Universe
+
+Then:
+
+🔐 Login
+
+🆕 Create Account
+
+==================================================
+CREATE ACCOUNT
+
+Allow:
+
+- Name
+- Email
+- Password
+
+Requirements:
+
+- Secure password hashing
+- Validation
+- Duplicate email prevention
+
+==================================================
+LOGIN
+
+Allow login using:
+
+- Email
+- Password
+
+==================================================
+GOOGLE LOGIN
+
+Add:
+
+Continue with Google
+
+If implementation is possible.
+
+If not possible without external APIs:
+
+Keep architecture ready for future activation.
+
+==================================================
+USER PROFILES
+
+Each account should have:
+
+- Name
+- Email
+- Join Date
+- Profile Avatar
+
+==================================================
+4. USER PERMISSIONS
+
+Normal Users:
+
+- View website
+- Submit Guestbook messages
+- Save favorites
+- Track exploration progress
+
+Admin:
+
+- Moderate Guestbook
+- Manage uploads
+- Manage content
+- Access admin dashboard
+
+==================================================
+5. ADMIN ACCOUNT
+
+Admin access must be restricted to:
+
+Email:
+abdobody19102006@gmail.com
+
+This account automatically receives admin privileges.
+
+All other users are regular users.
+
+==================================================
+6. STORAGE REQUIREMENTS
+
+Do NOT depend on:
+
+- OpenAI API
+- Claude API
+- Gemini API
+- Any paid API
+
+Use:
+
+- Local database
+- Server storage
+- Self-hosted solutions
+
+Store:
+
+- Accounts
+- Guestbook messages
+- Favorites
+- Progress
+- Approvals
+
+locally and reliably.
+
+==================================================
+7. TESTING
+
+Create test accounts.
+
+Verify:
+
+- Account creation works
+- Login works
+- Guestbook submission works
+- Pending messages work
+- Approve works
+- Reject works
+- Messages display correctly
+
+Fix all discovered issues.
+
+==================================================
+FINAL GOAL
+
+Create a fully working authentication and moderated Guestbook system.
+
+Users must be able to create accounts, log in, submit messages, and interact with the website.
+
+Guestbook messages must always require admin approval before becoming publicly visible.

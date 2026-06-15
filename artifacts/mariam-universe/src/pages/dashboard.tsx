@@ -153,22 +153,24 @@ export default function AdminDashboard() {
 
   const loadStats = () => api("/stats").then(r => r.json()).then(setStats);
 
+  const safeArray = (d: unknown): any[] => (Array.isArray(d) ? d : []);
+
   const loadSection = (section: ActiveSection) => {
     setActiveSection(section);
     setShowForm(false);
     setEditingId(null);
     if (section === "overview") loadStats();
-    if (section === "guestbook") api("/guestbook?all=true").then(r => r.json()).then(setGuests);
-    if (section === "memories") api("/memories?limit=200").then(r => r.json()).then((d: any) => setMemories(d.items ?? []));
-    if (section === "knowledge") api("/ai-knowledge").then(r => r.json()).then(setKnowledge);
-    if (section === "achievements") api("/achievements").then(r => r.json()).then(setAchievements);
-    if (section === "eastereggs") api("/easter-eggs").then(r => r.json()).then(setEasterEggs);
-    if (section === "timecapsule") api("/time-capsule").then(r => r.json()).then(setTimeCapsule);
-    if (section === "timeline") api("/timeline").then(r => r.json()).then(setTimeline);
-    if (section === "gallery") api("/gallery").then(r => r.json()).then(setGallery);
-    if (section === "videos") api("/videos").then(r => r.json()).then(setVideos);
-    if (section === "voicenotes") api("/voice-notes").then(r => r.json()).then(setVoiceNotes);
-    if (section === "countdown") api("/countdown").then(r => r.json()).then(setCountdown);
+    if (section === "guestbook") api("/guestbook?all=true").then(r => r.ok ? r.json() : []).then(d => setGuests(safeArray(d))).catch(() => setGuests([]));
+    if (section === "memories") api("/memories?limit=200").then(r => r.ok ? r.json() : {}).then((d: any) => setMemories(safeArray(d?.items ?? d))).catch(() => setMemories([]));
+    if (section === "knowledge") api("/ai-knowledge").then(r => r.ok ? r.json() : []).then(d => setKnowledge(safeArray(d))).catch(() => setKnowledge([]));
+    if (section === "achievements") api("/achievements").then(r => r.ok ? r.json() : []).then(d => setAchievements(safeArray(d))).catch(() => setAchievements([]));
+    if (section === "eastereggs") api("/easter-eggs").then(r => r.ok ? r.json() : []).then(d => setEasterEggs(safeArray(d))).catch(() => setEasterEggs([]));
+    if (section === "timecapsule") api("/time-capsule").then(r => r.ok ? r.json() : []).then(d => setTimeCapsule(safeArray(d))).catch(() => setTimeCapsule([]));
+    if (section === "timeline") api("/timeline").then(r => r.ok ? r.json() : []).then(d => setTimeline(safeArray(d))).catch(() => setTimeline([]));
+    if (section === "gallery") api("/gallery").then(r => r.ok ? r.json() : []).then(d => setGallery(safeArray(d))).catch(() => setGallery([]));
+    if (section === "videos") api("/videos").then(r => r.ok ? r.json() : []).then(d => setVideos(safeArray(d))).catch(() => setVideos([]));
+    if (section === "voicenotes") api("/voice-notes").then(r => r.ok ? r.json() : []).then(d => setVoiceNotes(safeArray(d))).catch(() => setVoiceNotes([]));
+    if (section === "countdown") api("/countdown").then(r => r.ok ? r.json() : []).then(d => setCountdown(safeArray(d))).catch(() => setCountdown([]));
   };
 
   const handleLogout = async () => {

@@ -33,7 +33,7 @@ const navItems = [
 ];
 
 const featureItems = [
-  { title: "AI Assistant", icon: Brain, path: "/ai", color: "#daa520", desc: "Ask anything about Mariam" },
+  { title: "Mariam Explorer", icon: Brain, path: "/ai", color: "#daa520", desc: "Explore questions & discover Mariam" },
   { title: "Time Capsule", icon: Clock, path: "/time-capsule", color: "#9370db", desc: "Sealed messages over time" },
   { title: "Hidden Secrets", icon: Key, path: "/secrets", color: "#6a0dad", desc: "Discover easter eggs" },
   { title: "The Ending", icon: Heart, path: "/ending", color: "#e91e63", desc: "A final cinematic experience" },

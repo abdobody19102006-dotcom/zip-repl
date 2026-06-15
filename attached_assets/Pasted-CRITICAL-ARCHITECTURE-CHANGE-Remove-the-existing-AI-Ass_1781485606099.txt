@@ -1,0 +1,439 @@
+CRITICAL ARCHITECTURE CHANGE
+
+Remove the existing AI Assistant completely.
+
+Delete:
+
+- AI Chat Interface
+- AI Assistant Button
+- AI Assistant Logic
+- AI Retrieval System
+- AI Search System
+- AI Memory System
+- AI Response Generation
+
+The AI Assistant is no longer the primary feature.
+
+Do not rebuild it.
+
+Do not replace it with another chatbot.
+
+==================================================
+NEW MAIN FEATURE
+
+Replace the AI Assistant with:
+
+🌌 Mariam Explorer
+
+This should be a fully interactive Question & Answer experience.
+
+Users should explore Mariam through curated questions and answers.
+
+The experience should feel like discovering a universe dedicated to Mariam.
+
+==================================================
+NO CHATBOT EXPERIENCE
+
+Do NOT show a chat box.
+
+Do NOT show a conversation interface.
+
+Do NOT show a typing area.
+
+Do NOT show a chatbot by default.
+
+The main experience should be:
+
+Categories
+→ Questions
+→ Answers
+
+==================================================
+DATA SOURCES
+
+Use these files:
+
+1. The_Mariam_Universe_Premium_FAQ.docx
+2. The_Mariam_Universe_COMPLETE_Knowledge_Base.docx
+
+Primary Source:
+
+The_Mariam_Universe_Premium_FAQ.docx
+
+Secondary Source:
+
+The_Mariam_Universe_COMPLETE_Knowledge_Base.docx
+
+The Premium FAQ file is the main source for all displayed questions and answers.
+
+Automatically load all questions and answers from the file.
+
+Do not hardcode content.
+
+Support future updates automatically.
+
+==================================================
+PRIMARY USER FLOW
+
+User opens Mariam Explorer
+
+↓
+
+Chooses a category
+
+↓
+
+Chooses a question
+
+↓
+
+Reads the answer
+
+↓
+
+Discovers related questions
+
+↓
+
+Continues exploring
+
+==================================================
+LANGUAGE SYSTEM
+
+At the top display:
+
+🇪🇬 العربية
+
+🇬🇧 English
+
+The selected language controls:
+
+- Categories
+- Questions
+- Answers
+- Search
+
+No language mixing.
+
+Arabic Mode:
+
+Everything should be Arabic.
+
+English Mode:
+
+Everything should be English.
+
+==================================================
+WELCOME SECTION
+
+Display:
+
+🌌 Welcome to The Mariam Universe
+
+Discover stories, hobbies, achievements, memories, and everything that makes Mariam special.
+
+Add beautiful entrance animations.
+
+==================================================
+SEARCH SYSTEM
+
+Add a large search bar.
+
+Placeholder:
+
+🔍 Search a question about Mariam...
+
+Requirements:
+
+- Instant search
+- Search all questions
+- Search all categories
+- Fast filtering
+- Smooth animations
+
+==================================================
+QUESTION DATABASE
+
+Load all questions from the FAQ document automatically.
+
+Display total number of questions.
+
+Example:
+
+📚 64 Questions Available
+
+Support future additions automatically.
+
+==================================================
+CATEGORY SYSTEM
+
+Automatically create beautiful animated category cards.
+
+Display:
+
+👤 About Mariam
+
+💖 Friendship & Relationships
+
+🎯 Hobbies & Interests
+
+🌟 Achievements & Ambition
+
+😂 Fun Facts
+
+🎂 Special Questions
+
+Each category should show:
+
+- Question count
+- Beautiful icon
+- Hover animations
+- Smooth transitions
+
+==================================================
+QUESTION INTERACTION
+
+When the user clicks a category:
+
+Expand smoothly.
+
+Display all questions.
+
+When the user clicks a question:
+
+Open a beautiful answer card.
+
+Display:
+
+💬 Question
+
+✨ Answer
+
+==================================================
+ANSWER CARD
+
+The answer card should include:
+
+✨ Answer
+
+📋 Copy Button
+
+❤️ Favorite Button
+
+🔖 Save Button
+
+📤 Share Button
+
+⭐ Rate Answer Button
+
+Use elegant animations.
+
+==================================================
+FAVORITES SYSTEM
+
+Users can save favorite questions.
+
+Create:
+
+❤️ Favorite Questions
+
+Users can revisit their favorite questions anytime.
+
+==================================================
+RELATED QUESTIONS
+
+After every answer show:
+
+🌟 You May Also Like
+
+Display 3-5 related questions.
+
+==================================================
+POPULAR QUESTIONS
+
+Create:
+
+🔥 Popular Questions
+
+Display the most interesting questions at the top.
+
+==================================================
+RANDOM QUESTION
+
+Add:
+
+🎲 Surprise Me
+
+Each click displays a random question and answer.
+
+==================================================
+DISCOVER MODE
+
+Add:
+
+🌌 Discover Mariam
+
+Show random interesting facts.
+
+Examples:
+
+📸 Loves Photography
+
+🍣 Loves Sushi
+
+🇰🇷 Loves Korean Culture
+
+🎬 Loves Horror Movies
+
+📚 Loves Learning
+
+Display them as beautiful animated cards.
+
+==================================================
+QUESTION PROGRESS
+
+Create a progress tracker.
+
+Example:
+
+🎯 Questions Explored
+
+24 / 64
+
+Increase automatically when the user opens a question.
+
+==================================================
+EXPLORER ACHIEVEMENTS
+
+Create fun achievements.
+
+🏅 Mariam Beginner
+Open 10 questions
+
+🏅 Mariam Explorer
+Open 30 questions
+
+🏅 Mariam Expert
+Open all questions
+
+Show achievement animations.
+
+==================================================
+HIDDEN QUESTIONS
+
+Create:
+
+🎁 Secret Questions
+
+Unlock them after the user explores enough questions.
+
+Examples:
+
+- What makes Mariam truly happy?
+- What makes Mariam unforgettable?
+- What would a perfect day look like for Mariam?
+
+Secret questions should feel rewarding.
+
+==================================================
+READ MODE
+
+Add:
+
+📖 Read About Mariam
+
+This mode displays questions and answers sequentially like a storybook.
+
+Smooth scrolling.
+
+Beautiful transitions.
+
+==================================================
+DAILY HIGHLIGHT
+
+Create:
+
+🌟 Today's Highlight
+
+Randomly feature one question every visit.
+
+Example:
+
+💖 Why do people appreciate Mariam?
+
+==================================================
+QUESTION CARDS
+
+Display questions as beautiful cards.
+
+Examples:
+
+📸 Photography
+
+Why does Mariam love photography?
+
+🍣 Favorite Food
+
+What is Mariam's favorite food?
+
+🎬 Movies
+
+What kind of movies does Mariam enjoy?
+
+Cards should have hover effects and animations.
+
+==================================================
+OPTIONAL CUSTOM QUESTIONS
+
+At the very bottom only:
+
+✨ Ask Something Else
+
+This is NOT the main feature.
+
+Keep it hidden and secondary.
+
+The main experience must always be exploration, not chatting.
+
+==================================================
+DESIGN REQUIREMENTS
+
+Theme:
+
+The Mariam Universe
+
+Style:
+
+- Premium
+- Modern
+- Elegant
+- Emotional
+- Interactive
+
+Use:
+
+- Glassmorphism
+- Floating particles
+- Soft gradients
+- Smooth transitions
+- Beautiful hover effects
+- Animated cards
+- Responsive design
+
+==================================================
+MOBILE EXPERIENCE
+
+Optimize everything for mobile first.
+
+The experience should feel amazing on phones.
+
+==================================================
+FINAL GOAL
+
+Transform the old AI Assistant into a premium interactive knowledge explorer.
+
+The website should feel like a beautiful digital museum dedicated to Mariam.
+
+Users should explore, discover, unlock, save, and enjoy learning about Mariam through questions and answers.
+
+The experience should be emotional, memorable, visually stunning, premium, and perfect as a birthday gift.
